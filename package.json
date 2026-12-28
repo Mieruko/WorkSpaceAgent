@@ -12,7 +12,7 @@
   },
   "main": "./out/main/index.js",
   "author": "Mieruko",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "scripts": {
     "dev": "electron-vite dev",
@@ -71,6 +71,14 @@
       {
         "from": "build/icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "LICENSE",
+        "to": "WorkSpaceAgent-LICENSE.txt"
+      },
+      {
+        "from": "NOTICE",
+        "to": "WorkSpaceAgent-NOTICE.txt"
       }
     ],
     "win": {

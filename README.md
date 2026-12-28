@@ -1,26 +1,28 @@
 # WorkSpaceAgent
 
-[Tiếng Việt](README.vi.md) · [Quick start](#quick-start) · [First project](#first-project) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[![Source version](https://img.shields.io/github/package-json/v/Mieruko/WorkSpaceAgent?style=flat-square&label=source&color=087fba)](package.json)
+[![Node.js 22](https://img.shields.io/badge/Node.js-22-398744?style=flat-square)](https://nodejs.org/en/download)
+[![Native builds](https://img.shields.io/github/actions/workflow/status/Mieruko/WorkSpaceAgent/platform-build.yml?branch=main&style=flat-square&label=build)](https://github.com/Mieruko/WorkSpaceAgent/actions/workflows/platform-build.yml)
+[![Noncommercial license](https://img.shields.io/badge/license-noncommercial-7655C6?style=flat-square)](LICENSE)
 
-Run coding assistants side by side on your desktop. Give one agent a task in a separate Git worktree, keep another in the main checkout for review, and see which terminal needs your input across all open projects.
+WorkSpaceAgent brings Claude Code, Codex and other coding tools into one desktop app. Run agents side by side, give each task its own Git worktree, and review the changes and test results before you merge.
 
-![WorkSpaceAgent Code view with five terminal panes, a workspace tree and a shared prompt bar](docs/images/code-grid.png)
+**[Read the guide](docs/guide.md)** · [Tiếng Việt](README.vi.md)
 
-*Demo workspace with simulated terminal output. [Watch the 46-second introduction](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4).*
+<a href="https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/code-grid.png">
+    <img src="./docs/images/intro.webp" alt="WorkSpaceAgent demo showing the terminal grid, Swarm, code review, Memory and Quota. Click to download the video with audio." width="960">
+  </picture>
+</a>
 
-## Which version should I use?
+[Download the introduction with sound](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4) · 46 seconds · 1080p MP4
 
-| What you want | Where to start |
-| --- | --- |
-| All features described here | Build **0.1.4** from this repository using the steps below. |
-| A Windows installer | Check the version and checksum on the [Windows releases page](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases). Older installers have fewer features. |
-| A first look without a model account | Open a folder in **Code** and launch **Shell**. |
+## Get started
 
-WorkSpaceAgent uses your installed command-line tools and their accounts. Your provider handles authentication, usage limits and billing.
+**Windows installer** — Download the [latest Windows x64 release](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/latest). Check the version on the release page. To try the features on `main`, build from source.
 
-## Quick start
-
-Use **Node.js 22** with npm, Git and a desktop session. For isolated tasks, use Git **2.38 or newer**, a checked-out branch with at least one commit, and a configured Git name and email.
+**From source on Windows, macOS or Linux** — Install Git and Node.js 22 with npm, then run the following commands in a terminal.
 
 ```sh
 git clone https://github.com/Mieruko/WorkSpaceAgent.git
@@ -29,176 +31,36 @@ npm ci --include=optional
 npm run dev
 ```
 
-Install dependencies on the operating system and CPU you will use. The optional packages include platform-specific terminal components. Keep this terminal open while developing.
+1. Click **+** next to **Workspaces** and open a project folder.
+2. In **Code**, pick a tool and click **Launch**. Choose **Shell** to try the terminal without an AI account.
+3. Open **Tasks** to send work to an idle agent. The **Needs you** bell takes you to prompts and results waiting for your review.
 
-1. In **Workspaces**, click **+** and pick a project folder.
-2. In **Code**, select **Shell**, set other counts to zero and click **Launch**. Run `node --version` in the new pane to check the terminal.
-3. For an AI assistant, install its CLI and sign in through that CLI. Use **Refresh CLIs** if you just installed it. Restart WorkSpaceAgent after changing `PATH`.
-4. Select the assistant and launch a pane. Complete any sign-in, folder trust or permission prompts yourself.
-
-If you already run the packaged app, use a separate profile for development. In PowerShell, replace the last command above with these two lines.
-
-```powershell
-$env:WSA_USER_DATA = (New-Item -ItemType Directory -Force -Path (Join-Path $env:TEMP 'wsa-dev')).FullName
-npm run dev
-```
-
-On macOS or Linux, use `WSA_USER_DATA="$(mktemp -d)" npm run dev`. This separates app state. Project files, CLI home directories and external accounts can still be shared.
+For CLI setup, a separate development profile and help with installation, see the [quick start](docs/guide.md#quick-start).
 
 ## First project
 
-The [reading-time example](examples/reading-time) is a small Node.js project with two passing tests and one deliberate edge case. An empty article currently takes one minute to read. The goal is to make it take zero.
+Fix a small bug in the [reading-time example](examples/reading-time). An empty article currently takes one minute to read. The [step-by-step walkthrough](docs/guide.md#first-project) shows how to give that bug to an agent, run `node --test`, inspect the diff and merge the fix.
 
-**Prepare the folder.** Copy `examples/reading-time` to a new directory outside this checkout. Open a terminal in the copy and run the following commands.
+## Working with agents
 
-```sh
-git init -b main
-git add reading-time.mjs reading-time.test.mjs
-git commit -m "Start the reading-time example"
-node --test
-```
+- **Code** runs up to 16 terminals per workspace. Save a set of tools as a preset or send one prompt to several panes.
+- **Agent** runs tasks on a schedule and links each successful run to a card in **Review**.
+- **Swarm** lets a Lead delegate work to teammates, track replies and check results before accepting a task.
 
-**Create a task.** Open the copy as a workspace. Launch a Claude Code, Codex or Antigravity pane. Open **Tasks**, enter a title and expand **Add details**.
+Claude Code, Codex and Antigravity support project tools. Cursor Agent, Gemini CLI, GitHub Copilot and Aider run in the terminal grid. See [supported tools](docs/guide.md#supported-tools) for the commands and capabilities of each integration.
 
-| Field | Value |
-| --- | --- |
-| Title | Return zero minutes for blank articles |
-| Description | Update `readingMinutes` to handle empty and whitespace-only input. Add regression tests. Keep the 200-word rounding rule. |
-| Run in a separate Git worktree | On |
-| Check commands | `node --test` |
-| Acceptance checklist | Empty and whitespace-only articles return 0. A 200-word article returns 1. A 201-word article returns 2. Enter one condition per line. |
+## Feedback and contributions
 
-**Review the result.** Add the card, choose **Send to agent** and select the idle pane. After the run, open **Review changes & checks**. Inspect both files, the new tests and their exit status. Tick each verified condition. Use **Commit & merge** to bring the inspected revision back to the starting branch, then mark the card **Done**.
+[Report a bug](https://github.com/Mieruko/WorkSpaceAgent/issues/new) with the steps to reproduce it, your OS and the CLI version. For sensitive issues, [report a vulnerability privately](https://github.com/Mieruko/WorkSpaceAgent/security/advisories/new).
 
-You can also try the exercise in **Shell** by editing the two files yourself and running `node --test`. Automatic task handoff requires a supported coding CLI.
+To contribute, start with the [project structure](docs/guide.md#source-map) and [testing instructions](CONTRIBUTING.md).
 
-## Inside the workspace
+## Data and privacy
 
-| View | What you can do |
-| --- | --- |
-| **Code** | Tile up to 16 panes per project. Drag a header to dock or swap panes, resize splits or use **Tidy**. Save launch presets. Broadcast a prompt to one pane, idle panes or every pane. |
-| **Agent** | Create scheduled routines, inspect earlier runs and open the corresponding Review card. |
-| **Tasks** | Track work through **To do → In progress → Review → Done**. Set prerequisites, checks and acceptance criteria. |
-| **Swarm** | Give a Lead a mission, delegate work to visible teammates and track each recipient’s progress. |
-| **Needs you** | Open the bell to jump to a waiting terminal, unresolved delivery, failed check, review, interrupted team, routine or account across projects. |
-| **Quota** | Compare account limits, see why an account was excluded and preview the allocation before **Run plan** or **Auto-dispatch**. |
-| **Memory** | Read, edit, link and search project notes. Explore connections in the graph. |
-| **Browser** | Preview a local development server in tabs, try viewport sizes and open developer tools. |
+WorkSpaceAgent stores its workspace state on your computer. Project notes live in `.wsa/memory/`. Commands and scheduled routines run with local permissions. The CLI you choose may send prompts, code and tool output to its provider. Check the [data and permissions guide](docs/guide.md#data-and-permissions) before sharing a workspace or switching accounts.
 
-### Supported tools
+## License
 
-| Tool | Executable on `PATH` | Integration |
-| --- | --- | --- |
-| Claude Code | `claude` | Project tools |
-| Codex | `codex` | Project tools |
-| Antigravity | `agy` | Project tools |
-| Cursor Agent | `cursor-agent`, then `agent` | Code terminal |
-| Gemini CLI | `gemini` | Code terminal |
-| GitHub Copilot | `copilot` | Code terminal |
-| Aider | `aider` | Code terminal |
-| Shell | Your system shell | Interactive commands |
+This revision of WorkSpaceAgent is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can study, modify and share the code for noncommercial projects under its terms. Commercial use outside the permitted purposes requires separate permission from the copyright holder.
 
-**Project tools** include the workspace MCP bridge, Swarm, isolated tasks and scheduled routines. Model, quota and account controls vary by provider. **Code terminal** integrations support interactive sessions, Broadcast and manually assigned tasks in a shared folder. Configure their models and credentials in the CLI itself. Check which executable `agent` resolves to if you have several tools with that name.
-
-### Agent and Tasks
-
-In **Agent → New routine**, choose a CLI and schedule. Start with **Allow file edits** off. For example, ask the agent to list tests affected by the last commit and explain why. **Run now** lets you inspect the result before depending on a schedule. Routines use the project folder and run while the desktop app is open. Several missed slots produce one catch-up run. Paused slots are skipped.
-
-A successful run is linked to a single Review card. If the destination workspace is missing, use **File in Review** to choose a project or **Dismiss** to discard the pending result. If saving fails, the app retries and offers **Retry now**.
-
-- **Delivery.** A submitted prompt can still be waiting for agent activity. For **Delivery unknown**, inspect the original terminal and session history first. You can send completed work to review or confirm that the task never arrived.
-- **Isolation.** Worktrees start from committed code. Install dependencies separately and arrange any required local configuration. Worktrees share Git objects and access to the machine.
-- **Verification.** Checks run in order with a ten-minute timeout per command. Check failures and edits after verification block integration. Rerun checks after a restart. Tasks without check commands require manual review.
-- **Integration.** Keep the starting checkout clean. Review conflicts before merging. A prerequisite must be done and its isolated changes integrated. Deleting a card leaves its branch and worktree in place. Use `git worktree list` to locate them.
-- **Handoff.** In Review, inspect the changed files and use **Preview report → Copy Markdown**. Read the result before sharing it. Automatic redaction can miss private details.
-
-### Swarm and recovery
-
-The Lead owns the mission and can work alone. For parallel work, assign a teammate a specific outcome, the files they can change and a way to verify the result. Members work in visible Code panes. A project can require independent review, or the Lead can request it for one task.
-
-Messages track delivery per recipient. The app distinguishes a draft in the input box, a submitted prompt and a response. The Lead must read and resolve relevant questions, blockers and reviews before accepting a task. A summary alone is insufficient. If a prompt or menu is ambiguous, inspect the terminal before resending. The app may wait for your help.
-
-**Stop** saves the stopped state. If the UI reports a save failure, retry it. **Recovery** shows pending work and what **Resume** will do after you reopen the app. Check the recipient status before retrying any message.
-
-### Accounts and quota
-
-- Use **Accounts** to manage sign-ins. In a Claude Code or Codex pane, **Backups** lets you order trusted accounts. **Auto-switch and continue** can copy session history to the next account and send `continue` when ready. Enable it only if all selected accounts may access the same project data.
-- **Quota** shows the source and time of a reading. A previous reading can remain visible while a provider is unavailable. Reserve forecasts are estimates. Review the plan before letting **Auto-dispatch** start work.
-- If a pane stops at a usage limit, check its account, the current reading and any pending terminal prompts. The app can wait for a fresh reading and a clear input before resuming.
-
-## Shortcuts
-
-Use `Cmd` in place of `Ctrl` on macOS.
-
-| Keys | Action |
-| --- | --- |
-| `Ctrl+Shift+N` | Launch another pane of the focused kind |
-| `Ctrl+Shift+W` | Close the focused pane |
-| `Ctrl+Shift+T` | Retile the grid |
-| `Ctrl+Shift+1` to `9` | Focus a numbered pane |
-| `Ctrl+Shift+M` | Maximize or restore a pane |
-| `Ctrl+Shift+K` | Toggle Tasks |
-
-## Data and permissions
-
-Open projects you trust. Terminal commands, task checks and scheduled routines execute on your computer. Review commands before running them. Prompts, files and tool output may be sent to the provider you select.
-
-| Location | What belongs there |
-| --- | --- |
-| Electron user data directory | App state, workspace references, account profiles, runs and Swarm records. Treat the whole directory as private. |
-| `.wsa/memory/` inside a project | Markdown notes shared with project agents. Check the project's ignore rules before committing. |
-| Git common directory under `workspace-agent/worktrees/` | Isolated task checkouts, with branches named `wsa/task-<id>`. |
-| CLI profile directories | Provider settings, session history and sign-in data. Keep them out of commits and issue attachments. |
-
-Claude Code and Codex receive the `workspace_agent` MCP bridge through launch arguments. Antigravity uses a global MCP entry that the app may register. Inspect it with `agy mcp list`. The bridge routes calls through a local server and identifies the originating pane.
-
-## Build and test
-
-Run these commands at the repository root after `npm ci --include=optional`.
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Electron with hot reload |
-| `npm run typecheck` | Check main, preload and renderer types |
-| `npm test` | Run main, shared and renderer tests |
-| `npm run test:ui` | Build and exercise Electron with temporary profiles and local CLI fixtures |
-| `npm run build` | Build into `out/` |
-| `npm run preview` | Launch the compiled app after a build |
-| `npm run dist` | Build a native installer in `dist/` without publishing |
-
-Build on the target platform. The [native build workflow](.github/workflows/platform-build.yml) defines these targets and smoke tests.
-
-| Platform | Command | Artifact |
-| --- | --- | --- |
-| Windows x64 | `npm run dist:win -- --x64` | NSIS `.exe` |
-| macOS Apple Silicon or Intel | `npm run dist:mac -- --arm64` or `npm run dist:mac -- --x64` | `.dmg` |
-| Linux x64 | `npm run dist:linux -- --x64` | `.AppImage` |
-
-For example, check a Windows build with `node scripts/platform-smoke.mjs dist/win-unpacked/WorkSpaceAgent.exe`. Signing and notarization require separate credentials. Live provider sessions can consume quota. The standard test suite uses local fixtures.
-
-### Source map
-
-| Path | Responsibility |
-| --- | --- |
-| [src/main](src/main) | Electron lifecycle, terminal processes, CLI discovery, persistence and feature services |
-| [src/preload](src/preload) | Typed `window.api` bridge between Electron and the UI |
-| [src/shared](src/shared) | Shared models and feature contracts |
-| [src/renderer/src](src/renderer/src) | React, Zustand, xterm.js, grid layout, board and feature views |
-| [scripts](scripts) | Electron scenarios, platform smoke tests and Swarm fixtures |
-| [build](build) | App icons and native dependency checks |
-
-## Troubleshooting
-
-| Symptom | First check |
-| --- | --- |
-| CLI shows as missing | Run the executable in a normal terminal. Verify its path, then refresh or restart the app. |
-| Starting the app focuses an existing window | Launch development with a separate `WSA_USER_DATA` directory. |
-| Terminal fails to start on another machine | Run `npm ci --include=optional` on that OS and architecture. Avoid copying `node_modules` between machines. |
-| Worktree or merge is blocked | Open the repository root, check `git status`, prerequisites and the latest check output. |
-| A task appears stuck | Open **Needs you**, inspect its original pane and check for a trust dialog, draft, exhausted quota or unknown delivery. |
-
-## Contributing and license
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and pull requests. Use [GitHub Issues](https://github.com/Mieruko/WorkSpaceAgent/issues) for bugs and feature requests. For sensitive reports, follow [SECURITY.md](SECURITY.md).
-
-WorkSpaceAgent is released under the [MIT License](LICENSE). Third-party components keep their own licenses. External services are subject to their providers’ terms.
+Earlier copies remain subject to the terms under which they were released. Third-party components retain their own licenses.

@@ -9,7 +9,7 @@ A good first contribution is a small bug report with a repeatable sequence, a te
 1. Check [existing issues](https://github.com/Mieruko/WorkSpaceAgent/issues) for related work. Describe the user-visible outcome first.
 2. Fork the repository, clone your fork and create a short-lived branch from `main`.
 3. Install Node.js 22, npm and Git. Run `npm ci --include=optional` on the machine that will run Electron.
-4. Use `npm run dev` to check the affected flow. See the [separate profile instructions](README.md#quick-start) if you use WorkSpaceAgent for daily work.
+4. Use `npm run dev` to check the affected flow. See the [separate profile instructions](docs/guide.md#quick-start) if you use WorkSpaceAgent for daily work.
 
 ## What to test
 
@@ -42,4 +42,4 @@ Use local fixtures by default. Some optional scripts can invoke a live provider,
 - Keep renderer access to local resources behind the typed preload API. Add a regression test when fixing behavior.
 - For issues involving private data or a possible vulnerability, use the [security reporting guide](SECURITY.md).
 
-Contributions are made under the project's [MIT license](LICENSE).
+Contributions are made under the [project license](LICENSE).
