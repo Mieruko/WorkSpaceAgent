@@ -12,8 +12,8 @@ WorkSpaceAgent là ứng dụng máy tính giúp bạn làm việc với nhiều
 
 | Bạn muốn | Cách bắt đầu |
 | --- | --- |
-| Dùng các tính năng trong tài liệu này | Chạy bản **0.1.5** từ mã nguồn theo hướng dẫn bên dưới. |
-| Tải bộ cài Windows | Kiểm tra số phiên bản và mã SHA-256 trên [trang phát hành](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases). Các bộ cài cũ có ít tính năng hơn. |
+| Tải bộ cài Windows x64 | Tải [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5). Bộ cài và ứng dụng chưa ký số. Hãy đối chiếu SHA-256 trên trang phát hành trước khi cài. |
+| Chạy từ mã nguồn trên Windows, macOS hoặc Linux | Làm theo hướng dẫn bên dưới. |
 | Thử giao diện khi chưa có tài khoản AI | Mở một thư mục trong **Code** và chọn **Shell**. |
 
 Ứng dụng sử dụng công cụ dòng lệnh (CLI) và tài khoản mà bạn đã cài trên máy. Nhà cung cấp từng CLI quản lý đăng nhập, hạn mức và chi phí.

@@ -12,8 +12,8 @@ Run coding assistants side by side on your desktop. Give one agent a task in a s
 
 | What you want | Where to start |
 | --- | --- |
-| All features described here | Build **0.1.5** from this repository using the steps below. |
-| A Windows installer | Check the version and checksum on the [Windows releases page](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases). Older installers have fewer features. |
+| Windows x64 installer | Download [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5). The app and installer are unsigned. Verify the SHA-256 on the release page before installing. |
+| A local build on Windows, macOS or Linux | Follow the steps below to run the app from source. |
 | A first look without a model account | Open a folder in **Code** and launch **Shell**. |
 
 WorkSpaceAgent uses your installed command-line tools and their accounts. Your provider handles authentication, usage limits and billing.
