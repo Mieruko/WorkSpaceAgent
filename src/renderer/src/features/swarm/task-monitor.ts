@@ -188,9 +188,11 @@ export function directionMessage(task: SwarmTask, direction: Direction, note: st
   ].join('\n\n')
 }
 
-export interface DirectionReceipt { text: string; since: number; to: string }
+export interface DirectionReceipt { text: string; since: number; to: string; messageId?: string }
 export function directionDelivery(receipt: DirectionReceipt, swarm: Swarm, messages: SwarmMessage[], members: SwarmMemberState[]): string {
-  const message = messages.find((m) => m.swarmId === swarm.id && m.from === 'user' && m.to === receipt.to && m.text === receipt.text && m.at >= receipt.since)
+  // Renderer and main process clocks can disagree. Use the hub's receipt even for identical requests.
+  const message = messages.find((m) => m.swarmId === swarm.id && m.from === 'user' && m.to === receipt.to &&
+    m.text === receipt.text && (receipt.messageId ? m.id === receipt.messageId : m.at >= receipt.since))
   if (!message) return 'Request saved. Waiting for a delivery update.'
   const status = messageStatus(message)
   const lead = swarm.members.find(m => m.role === 'coordinator')

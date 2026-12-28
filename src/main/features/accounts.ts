@@ -1,4 +1,3 @@
-import { ipcMain } from 'electron'
 import { randomUUID } from 'crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { rm } from 'fs/promises'
@@ -20,7 +19,7 @@ import type { MainContext } from '../context'
 import { resumeArgsFor } from '../agents'
 import { setAgentEnvProvider } from '../env'
 import { codexContinuationOutput, detectLimit, terminalText } from './accounts-limits'
-import { inheritCodexYolo } from './codex-account-config'
+import { codexPermissionWarning } from './codex-account-config'
 import {
   codexResetFromRollout,
   codexContinued,
@@ -163,7 +162,8 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
       unsupportedReason: SPECS[agent].unsupportedReason,
       envVar: SPECS[agent].envVar,
       signInHint: SPECS[agent].signInHint,
-      accounts: accountsOf(agent),
+      accounts: accountsOf(agent).map((account) => agent === 'codex'
+        ? { ...account, permissionWarning: codexPermissionWarning(account.dir) } : account),
       activeId: activeOf(agent).id
     })
     return { claude: entry('claude'), codex: entry('codex'), antigravity: entry('antigravity') }
@@ -219,10 +219,6 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
       }
     }
     const account = selected ?? preferred
-    if (agent === 'codex' && !account.isDefault) {
-      try { inheritCodexYolo(SPECS.codex.defaultDir(), account.dir) }
-      catch (error) { console.warn('Could not inherit the default Codex permissions', error) }
-    }
     return { id: account.id, env: { [envVar]: account.dir } }
   })
 
@@ -464,25 +460,24 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
     }
   }
 
-  ipcMain.handle('accounts:list', () => snapshot())
-  ipcMain.handle('accounts:add', (_e, agent: AccountAgent, label: string) => {
+  ctx.ipc.handle('accounts:list', () => snapshot())
+  ctx.ipc.handle('accounts:add', (_e, agent: AccountAgent, label: string) => {
     if (!SPECS[agent]?.envVar) throw new Error(`${AGENT_PRESETS[agent]?.label ?? agent} doesn't support accounts`)
     const id = randomUUID().slice(0, 8)
     const name = label.trim() || `Account ${stored.accounts.filter((a) => a.agent === agent).length + 2}`
     const dir = dirOf(id)
-    mkdirSync(dir, { recursive: true })
-    if (agent === 'codex') inheritCodexYolo(SPECS.codex.defaultDir(), dir)
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
     stored.accounts.push({ id, agent, label: name, createdAt: Date.now() })
     changed()
     return accountsOf(agent).find((a) => a.id === id)
   })
-  ipcMain.handle('accounts:rename', (_e, id: string, label: string) => {
+  ctx.ipc.handle('accounts:rename', (_e, id: string, label: string) => {
     const account = stored.accounts.find((a) => a.id === id)
     if (!account || !label.trim()) return
     account.label = label.trim()
     changed()
   })
-  ipcMain.handle('accounts:remove', async (_e, id: string) => {
+  ctx.ipc.handle('accounts:remove', async (_e, id: string) => {
     // The Default account is the user's own login; it is not ours to remove.
     const account = stored.accounts.find((a) => a.id === id)
     if (!account || id === DEFAULT_ACCOUNT_ID) return
@@ -502,14 +497,14 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
       removing.delete(id)
     }
   })
-  ipcMain.handle('accounts:setActive', (_e, agent: AccountAgent, id: string) => setActive(agent, id))
-  ipcMain.handle('accounts:setInRotation', (_e, id: string, enabled: boolean) => {
+  ctx.ipc.handle('accounts:setActive', (_e, agent: AccountAgent, id: string) => setActive(agent, id))
+  ctx.ipc.handle('accounts:setInRotation', (_e, id: string, enabled: boolean) => {
     if (!find(id, 'codex') || removing.has(id)) throw new Error('No such Codex account')
     if (typeof enabled !== 'boolean') throw new Error('Invalid account setting')
     stored.rotation[id] = enabled
     changed()
   })
-  ipcMain.handle('accounts:switchPane', async (_e, paneId: string, accountId: string, waitId?: string) => {
+  ctx.ipc.handle('accounts:switchPane', async (_e, paneId: string, accountId: string, waitId?: string) => {
     if (switching.has(paneId)) return { ok: false, resumed: false, note: 'This pane is already switching accounts.' }
     switching.set(paneId, waitId)
     try {
@@ -518,7 +513,7 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
       switching.delete(paneId)
     }
   })
-  ipcMain.handle('accounts:continuePane', async (_e, paneId: string, accountId: string, waitId: string, checkedEpoch?: number): Promise<ContinueResult> => {
+  ctx.ipc.handle('accounts:continuePane', async (_e, paneId: string, accountId: string, waitId: string, checkedEpoch?: number): Promise<ContinueResult> => {
     const state = panes.get(paneId)
     if (!state?.wait || state.wait.claimed || state.accountId !== accountId) return 'changed'
     const wait = state.wait
@@ -537,7 +532,7 @@ export function register(ctx: MainContext): () => AccountsSnapshot {
     }
     return 'unready'
   })
-  ipcMain.on('accounts:acknowledge', (_e, paneId: string, waitId: string) => {
+  ctx.ipc.on('accounts:acknowledge', (_e, paneId: string, waitId: string) => {
     if (switching.get(paneId) === waitId) switching.set(paneId, undefined)
     const state = panes.get(paneId)
     if (!state?.wait || state.wait.id !== waitId) return

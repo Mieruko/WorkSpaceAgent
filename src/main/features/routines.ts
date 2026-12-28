@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { randomUUID } from 'crypto'
-import { app, ipcMain, Notification, powerMonitor } from 'electron'
+import { app, Notification, powerMonitor } from 'electron'
 import { promises as fs, readFileSync, renameSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -564,12 +564,12 @@ export function register(context: MainContext): void {
   ctx = context
   ready = init()
 
-  ipcMain.handle('routines:list', async () => {
+  context.ipc.handle('routines:list', async () => {
     await ready
     return snapshot()
   })
 
-  ipcMain.handle('routines:save', async (_e, draft: RoutineDraft) => {
+  context.ipc.handle('routines:save', async (_e, draft: RoutineDraft) => {
     await ready
     const fields = sanitize(draft)
     const now = Date.now()
@@ -593,7 +593,7 @@ export function register(context: MainContext): void {
     return routine
   })
 
-  ipcMain.handle('routines:remove', async (_e, id: string) => {
+  context.ipc.handle('routines:remove', async (_e, id: string) => {
     await ready
     for (const run of runs) if (run.routineId === id) cancelRun(run.id)
     // Unfiled successes outlive their schedule. Preserve enough context to reconcile
@@ -613,7 +613,7 @@ export function register(context: MainContext): void {
     changed()
   })
 
-  ipcMain.handle('routines:setEnabled', async (_e, id: string, enabled: boolean) => {
+  context.ipc.handle('routines:setEnabled', async (_e, id: string, enabled: boolean) => {
     await ready
     const routine = routines.find((r) => r.id === id)
     if (!routine) return
@@ -623,19 +623,19 @@ export function register(context: MainContext): void {
     changed()
   })
 
-  ipcMain.handle('routines:runNow', async (_e, id: string) => {
+  context.ipc.handle('routines:runNow', async (_e, id: string) => {
     await ready
     const routine = routines.find((r) => r.id === id)
     if (!routine) return { ok: false, error: 'Routine not found.' }
     return startRun(routine, 'manual')
   })
 
-  ipcMain.handle('routines:cancel', async (_e, runId: string) => {
+  context.ipc.handle('routines:cancel', async (_e, runId: string) => {
     await ready
     cancelRun(runId)
   })
 
-  ipcMain.handle('routines:markReviewed', async (_e, target: { runId?: string; routineId?: string }) => {
+  context.ipc.handle('routines:markReviewed', async (_e, target: { runId?: string; routineId?: string }) => {
     await ready
     for (const run of runs)
       if (run.status !== 'running' && (run.id === target.runId || run.routineId === target.routineId))
@@ -643,12 +643,12 @@ export function register(context: MainContext): void {
     changed()
   })
 
-  ipcMain.handle('routines:markTaskAdded', async (_e, runId: string) => {
+  context.ipc.handle('routines:markTaskAdded', async (_e, runId: string) => {
     await ready
     return save({ id: runId, patch: { taskAdded: true } })
   })
 
-  ipcMain.handle('routines:resolveResult', async (_e, runId: string, workspaceId: string | null) => {
+  context.ipc.handle('routines:resolveResult', async (_e, runId: string, workspaceId: string | null) => {
     await ready
     if (workspaceId !== null && (typeof workspaceId !== 'string' || !workspaceId)) {
       throw Error('Choose a project.')
@@ -659,7 +659,7 @@ export function register(context: MainContext): void {
     })
   })
 
-  ipcMain.handle('routines:getRun', async (_e, runId: string) => {
+  context.ipc.handle('routines:getRun', async (_e, runId: string) => {
     await ready
     return runs.find((r) => r.id === runId) ?? null
   })

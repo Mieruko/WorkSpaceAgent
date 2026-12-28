@@ -30,9 +30,7 @@ module.exports = ({ stub, workspaces, ipcMain, profile, reopen }) => {
     fs.writeFileSync(file('state.json'), JSON.stringify({ workspaces, activeWorkspaceId: a.id }))
     fs.writeFileSync(file('routines.json'), JSON.stringify({ routines: [routine], runs }))
     fs.writeFileSync(file('swarms.json'), JSON.stringify(swarm))
-    // Auto-dispatch is on where the uncertain card lies, with free panes and quota: it must still wait for the user.
-    // Main has read quota.json by now, so this is switched on the way the app does it.
-    ipcMain.emit('quota:settings:save', {}, { autoDispatch: { [a.id]: true } })
+    // ui-features seeds auto-dispatch in quota.json before this profile is opened.
   } else {
     // As if the app was killed after the cards were saved and before the runs were marked as handled:
     // one card with its receipt, and one from before receipts existed.

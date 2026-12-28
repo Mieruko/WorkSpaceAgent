@@ -213,7 +213,8 @@ class PendingPrompt {
     for (const line of before.text.split('\n')) {
       above += line + '\n'
       const text = bare(above)
-      const end = own.endsWith(text) && own.indexOf(text) === own.length - text.length && all.lastIndexOf(text) === 0
+      const end = text.length <= own.length && own.endsWith(text) &&
+        own.indexOf(text) === own.length - text.length && all.lastIndexOf(text) === 0
       if (text && (line === label || end)) stood = above
     }
     const old = bare(stood)
@@ -333,6 +334,7 @@ export class PtyManager {
   private pendingArgs = new Map<string, string[]>()
   private resumeProvider?: ResumeProvider
   private accountProvider?: AccountProvider
+  private sessionCleanup?: (id: string) => void
   private promptListeners = new Set<(id: string, text: string) => void>()
   private timer: NodeJS.Timeout
 
@@ -342,6 +344,10 @@ export class PtyManager {
 
   setResumeProvider(provider: ResumeProvider): void {
     this.resumeProvider = provider
+  }
+
+  setSessionCleanup(cleanup: (id: string) => void): void {
+    this.sessionCleanup = cleanup
   }
 
   setAccountProvider(provider: AccountProvider): void {
@@ -360,22 +366,22 @@ export class PtyManager {
     const cols = measured ? options.cols : 80
     const rows = measured ? options.rows : 24
     const account = this.accountProvider?.(options)
-    const env: Record<string, string> = { ...agentEnv(agent, account?.env), ...launchEnvFor(agent, id), TERM: 'xterm-256color', COLORTERM: 'truecolor' }
-    // Automation hosts may disable colors for their own captured output. These panes are interactive PTYs;
-    // inheriting NO_COLOR makes agent CLIs render monochrome despite xterm's truecolor support.
-    for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_COLOR') delete env[key]
+    const env: Record<string, string> = { ...agentEnv(agent, account?.env, account?.id), TERM: 'xterm-256color', COLORTERM: 'truecolor' }
     // Even an empty pendingArgs entry means respawn owns this launch (account switching).
     const restore = this.pendingArgs.has(id) ? undefined : this.resumeProvider?.(options, env)
     const extraArgs = this.pendingArgs.get(id) ?? restore?.args ?? []
     this.pendingArgs.delete(id)
-    const { file, args } = shellCommandFor(agent, [...launchArgsFor(agent, id), ...leanArgs(agent, id, speed), ...extraArgs, ...modelArgsFor(agent, model, options), ...(initialPrompt ? [initialPrompt] : [])])
-    const pty = spawn(file, args, {
-      name: 'xterm-256color',
-      cols,
-      rows,
-      cwd,
-      env
-    })
+    let pty: ReturnType<typeof spawn>
+    try {
+      Object.assign(env, launchEnvFor(agent, id))
+      // Interactive panes keep colors even when the parent or an adapter suppresses them.
+      for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_COLOR') delete env[key]
+      const { file, args } = shellCommandFor(agent, [...launchArgsFor(agent, id), ...leanArgs(agent, id, speed), ...extraArgs, ...modelArgsFor(agent, model, options), ...(initialPrompt ? [initialPrompt] : [])])
+      pty = spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env })
+    } catch (error) {
+      this.sessionCleanup?.(id)
+      throw error
+    }
     const session: Session = {
       pty,
       cols,
@@ -507,6 +513,7 @@ export class PtyManager {
       if (!current()) return
       this.setStatus(id, session, 'exited')
       this.sessions.delete(id)
+      this.sessionCleanup?.(id)
       releasePrompts(session)
       session.bootScreen?.dispose()
       session.submitScreen?.dispose()
@@ -1031,6 +1038,7 @@ export class PtyManager {
     session.cancelTask?.()
     session.taskAttempt = undefined
     this.sessions.delete(id)
+    this.sessionCleanup?.(id)
     releasePrompts(session)
     session.bootScreen?.dispose()
     session.submitScreen?.dispose()

@@ -20,6 +20,7 @@ export interface Account {
   isDefault: boolean
   /** Whether a new Codex pane can pick this account automatically. */
   inRotation?: boolean
+  permissionWarning?: string
 }
 
 export interface FallbackPlan {

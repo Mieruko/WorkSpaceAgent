@@ -1,7 +1,9 @@
 import { execFile } from 'child_process'
-import { randomBytes } from 'crypto'
-import { existsSync, promises as fs } from 'fs'
-import { createServer, type Server } from 'http'
+import { app } from 'electron'
+import { randomUUID } from 'node:crypto'
+import { PaneBridge } from './pane-bridge'
+import { existsSync, promises as fs, writeFileSync } from 'fs'
+import { createServer } from 'http'
 import type { AddressInfo } from 'net'
 import { homedir } from 'os'
 import { join } from 'path'
@@ -20,15 +22,7 @@ import { handleExtraTool } from './mcp-tools'
 
 const run = promisify(execFile)
 const isWindows = process.platform === 'win32'
-let server: Server | null = null
-let serverPort = 0
-let serverToken = ''
 let bridgeScriptPath = ''
-let bridgeInfoPath = ''
-
-function claudeConfigPath(ctx: MainContext, paneId: string): string {
-  return ctx.dataFile(`wsa-mcp-claude-${paneId}.json`)
-}
 
 /**
  * Antigravity has no per-session MCP flag, only the global config that `agy mcp add` edits. One entry there
@@ -64,82 +58,53 @@ async function initialize(ctx: MainContext): Promise<void> {
 
   // 1. Write the bridge script to user data
   bridgeScriptPath = ctx.dataFile('wsa-bridge.cjs')
-  await fs.writeFile(bridgeScriptPath, bridgeSource(), 'utf8')
+  const temp = bridgeScriptPath + '.' + randomUUID() + '.tmp'
+  await fs.writeFile(temp, bridgeSource(), { mode: 0o600, flag: 'wx' })
+  await fs.rename(temp, bridgeScriptPath)
+  await fs.unlink(ctx.dataFile('wsa-bridge-info.json')).catch(() => {})
 
-  // 2. Start loopback HTTP server
-  serverToken = randomBytes(16).toString('hex')
-  server = createServer((req, res) => {
-    if (req.method !== 'POST' || req.url !== '/call') {
-      res.writeHead(404).end()
-      return
-    }
-    if (req.headers['x-wsa-token'] !== serverToken) {
-      res.writeHead(403).end()
-      return
-    }
-    const chunks: Buffer[] = []
-    req.on('data', (c) => chunks.push(c))
-    req.on('end', async () => {
-      try {
-        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-        const paneId = String(body.paneId || '')
-        const toolName = String(body.name || '')
-        const args = (body.arguments as Record<string, unknown>) || {}
-        const result = await handleExtraTool(ctx, paneId, toolName, args)
-        const resBody = Buffer.from(JSON.stringify(result), 'utf8')
-        res.writeHead(200, { 'content-type': 'application/json', 'content-length': resBody.length })
-        res.end(resBody)
-      } catch (err) {
-        const errBody = Buffer.from(JSON.stringify({ text: `Internal error: ${err}`, isError: true }), 'utf8')
-        res.writeHead(500, { 'content-type': 'application/json', 'content-length': errBody.length })
-        res.end(errBody)
-      }
-    })
-  })
-
+  const bridge = new PaneBridge(ctx.dataFile('wsa-connections'))
+  const server = createServer({ requestTimeout: 30_000, headersTimeout: 10_000 }, bridge.listener(
+    (pane, name, args) => handleExtraTool(ctx, pane, name, args)
+  ))
   await new Promise<void>((resolve, reject) => {
-    server?.listen(0, '127.0.0.1', () => {
-      const addr = server?.address() as AddressInfo
-      serverPort = addr.port
-      resolve()
-    })
-    server?.on('error', reject)
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
   })
-
-  // 3. Write bridge info
-  bridgeInfoPath = ctx.dataFile('wsa-bridge-info.json')
-  await fs.writeFile(bridgeInfoPath, JSON.stringify({ port: serverPort, token: serverToken }), 'utf8')
+  const port = (server.address() as AddressInfo).port
+  ctx.ptys.setSessionCleanup((id) => bridge.revoke(id))
+  app.once('will-quit', () => {
+    bridge.close()
+    server.close()
+  })
 
   // Attach project memory and team tools to each coding-agent pane.
   setLaunchArgsProvider((agent: AgentKind, paneId: string): string[] => {
-    const bridgeArgs = [bridgeScriptPath, paneId, bridgeInfoPath]
+    if (agent !== 'claude' && agent !== 'codex') return []
+    const connection = bridge.issue(paneId, port)
+    const bridgeArgs = [bridgeScriptPath, paneId, connection.info]
 
     if (agent === 'claude') {
-      const configPath = claudeConfigPath(ctx, paneId)
+      const configPath = connection.config
       const env = useElectron ? { ELECTRON_RUN_AS_NODE: '1' } : undefined
       const config = { mcpServers: { [MCP_SERVER_NAME]: { command: node, args: bridgeArgs, env } } }
       try {
-        require('fs').writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8')
+        writeFileSync(configPath, JSON.stringify(config, null, 2), { flag: 'wx', mode: 0o600 })
       } catch {
+        bridge.revoke(paneId)
         return []
       }
       return ['--mcp-config', configPath]
     }
 
-    if (agent === 'codex') {
-      return codexBridgeArgs(node, bridgeArgs, useElectron)
-    }
-
-    // Antigravity reads its MCP servers from one global config (see registerAntigravityMcp); the pane names
-    // itself to the bridge through the environment below.
-    return []
+    return codexBridgeArgs(node, bridgeArgs, useElectron)
   })
 
   setLaunchEnvProvider((agent: AgentKind, paneId: string): Record<string, string> =>
     agent === 'antigravity'
       ? {
           [BRIDGE_ENV.pane]: paneId,
-          [BRIDGE_ENV.info]: bridgeInfoPath
+          [BRIDGE_ENV.info]: bridge.issue(paneId, port).info
         }
       : {}
   )

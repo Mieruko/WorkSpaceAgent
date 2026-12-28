@@ -688,14 +688,9 @@ for (const marker of ['• Working (2s • esc to interrupt)', '⠋ Working (3s)
 async function limitedPane(t: TestContext, dataFile = (name: string): string => 'unused-fixture/' + name) {
   const pane = taskPane(t)
   Object.assign(pane.session, { agent: 'claude' })
-  const electron = require.resolve('electron')
-  const previous = require.cache[electron]
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
   const bind = handlers.set.bind(handlers)
-  require.cache[electron] = { exports: { ipcMain: { handle: bind, on: bind } }, loaded: true } as NodeModule
   t.after(() => {
-    if (previous) require.cache[electron] = previous
-    else delete require.cache[electron]
     delete require.cache[require.resolve('./features/accounts')]
     setAgentEnvProvider(() => ({}))
   })
@@ -703,6 +698,7 @@ async function limitedPane(t: TestContext, dataFile = (name: string): string => 
   const hits: unknown[][] = []
   let event!: import('../shared/features/accounts').LimitEvent
   register({
+    ipc: { handle: bind, on: bind },
     ptys: pane.manager, dataFile,
     send: (channel: string, value: typeof event, ...args: unknown[]) => {
       if (channel === 'accounts:limit') event = value

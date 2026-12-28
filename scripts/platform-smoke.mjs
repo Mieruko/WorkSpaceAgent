@@ -58,7 +58,10 @@ async function connect(url, rendererErrors) {
       const details = message.params.exceptionDetails
       rendererErrors.push(details.exception?.description ?? details.text)
     }
-    pending.get(message.id)?.(message)
+    if (Number.isSafeInteger(message.id) && pending.has(message.id)) {
+      const receive = pending.get(message.id)
+      receive(message)
+    }
   })
 
   return (method, params = {}) => new Promise((resolve, reject) => {

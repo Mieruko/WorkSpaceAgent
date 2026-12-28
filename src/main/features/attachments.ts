@@ -1,42 +1,9 @@
-import { clipboard, ipcMain } from 'electron'
+import { clipboard } from 'electron'
 import { execFile } from 'child_process'
-import { mkdir, readdir, rm, stat, writeFile } from 'fs/promises'
-import { tmpdir } from 'os'
-import { basename, extname, isAbsolute, join } from 'path'
-import type { ClipboardContent } from '../../shared/features/attachments'
+import { isAbsolute } from 'node:path'
+import type { ClipboardContent } from '@shared/features/attachments'
 import type { MainContext } from '../context'
-
-const MAX_BYTES = 25 * 1024 * 1024
-const MAX_AGE_MS = 7 * 24 * 3600 * 1000
-const dir = (): string => join(tmpdir(), 'WorkSpaceAgent', 'pastes')
-
-let counter = 0
-const stamp = (): string => `${Date.now()}-${++counter}`
-
-/** Keeps only a short alphanumeric extension; anything else becomes .bin. */
-export function safeExtension(name: string): string {
-  const ext = extname(basename(String(name))).slice(1).toLowerCase()
-  return /^[a-z0-9]{1,8}$/.test(ext) ? `.${ext}` : '.bin'
-}
-
-async function save(bytes: Uint8Array, ext: string, prefix: string): Promise<string> {
-  await mkdir(dir(), { recursive: true })
-  const path = join(dir(), `${prefix}-${stamp()}${ext}`)
-  await writeFile(path, bytes)
-  return path
-}
-
-async function cleanOld(): Promise<void> {
-  try {
-    for (const name of await readdir(dir())) {
-      const path = join(dir(), name)
-      const info = await stat(path).catch(() => null)
-      if (info && Date.now() - info.mtimeMs > MAX_AGE_MS) await rm(path, { force: true })
-    }
-  } catch {
-    // folder does not exist yet
-  }
-}
+import { MAX_BYTES, pasteStore } from './paste-store'
 
 /** Every file in the clipboard's file list (Explorer copy); empty when none. Slow, so only used when a file is there. */
 function fileDropList(): Promise<string[]> {
@@ -54,38 +21,35 @@ function fileDropList(): Promise<string[]> {
   })
 }
 
-function singleFileName(): string | null {
-  if (process.platform !== 'win32') return null
-  try {
-    const buf = clipboard.readBuffer('FileNameW')
-    if (!buf.length) return null
-    const path = buf.toString('utf16le').replace(/\0+$/, '').trim()
-    return path && isAbsolute(path) ? path : null
-  } catch {
-    return null
+async function readClipboard(store: ReturnType<typeof pasteStore>): Promise<ClipboardContent> {
+  if (process.platform === 'win32' && await clipboard.has('electron application/osclipboard;format="FileNameW"').catch(() => false)) {
+    const paths = await fileDropList()
+    if (paths.length) return { kind: 'files', paths }
   }
-}
-
-export async function readClipboard(): Promise<ClipboardContent> {
-  const first = singleFileName()
-  if (first) {
-    const all = await fileDropList()
-    return { kind: 'files', paths: all.length ? all : [first] }
-  }
-  const text = clipboard.readText()
+  const text = await clipboard.readText().catch(() => '')
   if (text) return { kind: 'text', text }
-  const image = clipboard.readImage()
-  if (!image.isEmpty()) return { kind: 'image', path: await save(image.toPNG(), '.png', 'paste') }
+  for (const item of await clipboard.read()) {
+    for (const [mime, ext] of [['image/png', 'png'], ['image/jpeg', 'jpg']] as const) {
+      if (!item.types.includes(mime)) continue
+      const image = await item.getType(mime)
+      if (!image.size || image.size > MAX_BYTES) continue
+      const path = await store.save(new Uint8Array(await image.arrayBuffer()), 'paste.' + ext, 'paste')
+      return { kind: 'image', path }
+    }
+  }
   return { kind: 'empty' }
 }
 
-export function register(_ctx: MainContext): void {
-  void cleanOld()
-  ipcMain.handle('attachments:clipboard', () => readClipboard())
-  ipcMain.handle('attachments:saveBytes', async (_e, bytes: unknown, name: unknown) => {
+export function register(ctx: MainContext): void {
+  const store = pasteStore(ctx.dataFile('pastes'), Number(process.env.WSA_PASTE_RETENTION_HOURS))
+  const clean = () => { void store.clean().catch(() => {}) }
+  clean()
+  setInterval(clean, 3600_000).unref()
+  ctx.ipc.handle('attachments:clipboard', () => readClipboard(store))
+  ctx.ipc.handle('attachments:saveBytes', async (_e, bytes: unknown, name: unknown) => {
     if (!(bytes instanceof ArrayBuffer || ArrayBuffer.isView(bytes))) return null
     const view = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     if (!view.byteLength || view.byteLength > MAX_BYTES) return null
-    return save(view, safeExtension(typeof name === 'string' ? name : ''), 'drop')
+    return store.save(view, typeof name === 'string' ? name : '', 'drop')
   })
 }

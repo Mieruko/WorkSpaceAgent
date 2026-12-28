@@ -2,7 +2,7 @@
 export type ClipboardContent =
   | { kind: 'files'; paths: string[] }
   | { kind: 'text'; text: string }
-  /** A bitmap (e.g. a Win+Shift+S screenshot), already saved as a PNG at `path`. */
+  /** A bitmap (e.g. a Win+Shift+S screenshot), already saved as an image at `path`. */
   | { kind: 'image'; path: string }
   | { kind: 'empty' }
 

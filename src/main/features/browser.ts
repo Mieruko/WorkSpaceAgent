@@ -1,4 +1,4 @@
-import { app, ipcMain, session, shell, type WebContents } from 'electron'
+import { app, session, shell, type WebContents } from 'electron'
 import { promises as fs } from 'fs'
 import { BROWSER_PARTITION, type BrowserPersisted } from '@shared/features/browser'
 import type { MainContext } from '../context'
@@ -90,9 +90,9 @@ export function register(ctx: MainContext): void {
   })
 
   const file = (): string => ctx.dataFile('browser.json')
-  ipcMain.handle('browser:load', () => load(file()))
-  ipcMain.on('browser:save', (_e, state: BrowserPersisted) => save(file(), state))
-  ipcMain.on('browser:openExternal', (_e, url: string) => {
+  ctx.ipc.handle('browser:load', () => load(file()))
+  ctx.ipc.on('browser:save', (_e, state: BrowserPersisted) => save(file(), state))
+  ctx.ipc.on('browser:openExternal', (_e, url: string) => {
     if (isWebUrl(url)) void shell.openExternal(url)
   })
 }

@@ -12,7 +12,7 @@ import {
   codexLimitTurn,
   codexResetFromRollout
 } from './accounts-sessions'
-import { inheritCodexYolo } from './codex-account-config'
+import { codexPermissionWarning } from './codex-account-config'
 
 let passed = 0
 const test = async (name: string, fn: () => void | Promise<void>): Promise<void> => {
@@ -136,34 +136,24 @@ const NOW = Date.UTC(2026, 9, 14, 8, 0)
     assert.equal(await codexLimitTurn(file, NOW), null)
   })
 
-  await test('Codex profiles inherit Default YOLO only when they have no permission settings', () => {
-    const standard = join(root, 'permission-default')
+  await test('Codex profiles report broad permissions without inheriting or rewriting them', () => {
+    const primary = join(root, 'permission-default')
     const fresh = join(root, 'permission-fresh')
-    const existing = join(root, 'permission-existing')
-    for (const dir of [standard, fresh, existing]) mkdirSync(dir)
-    const defaultConfig = join(standard, 'config.toml')
-    const freshConfig = join(fresh, 'config.toml')
-    const existingConfig = join(existing, 'config.toml')
-    const yolo = 'approval_policy = "never"\nsandbox_mode = "danger-full-access"\n'
-    const approval = 'approval_policy = "on-request"\n'
-
-    writeFileSync(defaultConfig, approval)
-    inheritCodexYolo(standard, fresh)
-    assert.ok(!existsSync(freshConfig))
-    writeFileSync(defaultConfig, yolo)
-    inheritCodexYolo(standard, fresh)
-    assert.equal(readFileSync(freshConfig, 'utf8'), yolo)
-    assert.equal(readFileSync(defaultConfig, 'utf8'), yolo)
-
-    const original = '[windows]\r\nsandbox = "elevated"\r\n'
-    writeFileSync(existingConfig, original)
-    inheritCodexYolo(standard, existing)
-    inheritCodexYolo(standard, existing)
-    assert.equal(readFileSync(existingConfig, 'utf8'), yolo.replace(/\n/g, '\r\n') + '\r\n' + original)
-
-    writeFileSync(existingConfig, approval + original)
-    inheritCodexYolo(standard, existing)
-    assert.equal(readFileSync(existingConfig, 'utf8'), approval + original)
+    for (const dir of [primary, fresh]) mkdirSync(dir)
+    const file = join(fresh, 'config.toml')
+    const broad = 'approval_policy = "never"\nsandbox_mode = "danger-full-access"\n'
+    writeFileSync(join(primary, 'config.toml'), broad)
+    assert.match(codexPermissionWarning(primary)!, /without approval/)
+    assert.equal(codexPermissionWarning(fresh), undefined)
+    assert.equal(existsSync(file), false)
+    for (const text of ['model = "custom"', 'approval_policy = "on-request"', 'invalid [']) {
+      writeFileSync(file, text)
+      assert.equal(codexPermissionWarning(fresh), undefined)
+      assert.equal(readFileSync(file, 'utf8'), text)
+    }
+    writeFileSync(file, broad)
+    assert.match(codexPermissionWarning(fresh)!, /full access/)
+    assert.equal(readFileSync(file, 'utf8'), broad)
   })
   const cwd = 'D:\\sample\\accounts'
   await test('claude project folder naming matches the folders on disk', () => {

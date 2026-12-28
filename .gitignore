@@ -15,6 +15,8 @@ dist/
 /accounts.json
 /credentials.json
 /state.json
+/wsa-connections/
+/pastes/
 /wsa-bridge*.json
 /wsa-mcp-*.json
 videos/

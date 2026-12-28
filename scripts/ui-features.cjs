@@ -59,6 +59,8 @@ if (delivery) {
   workspaces[0].tasks = [{ id: 'task', title: 'Check delivery', description: '', status: 'todo', createdAt: 0, updatedAt: 0 }]
 }
 const stateFile = path.join(profile, 'state.json')
+// Seed settings before the real quota store opens. IPC from a fake sender is intentionally rejected.
+if (process.argv[3] === 'acceptance') fs.writeFileSync(path.join(profile, 'quota.json'), JSON.stringify({ settings: { autoDispatch: { Sample: true } } }))
 const liveSwarm = process.argv[3]?.startsWith('restart-swarm') ? require('./ui-swarm-restart.cjs')({ out: process.argv[2], profile, workspaces, again: process.argv[3].endsWith('again') }) : null
 if (!restart && !reopen && !liveSwarm?.again) fs.writeFileSync(stateFile, JSON.stringify({ workspaces, activeWorkspaceId: 'Sample' }))
 const errors = []

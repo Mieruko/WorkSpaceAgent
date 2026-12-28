@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app } from 'electron'
 import { execFile } from 'child_process'
 import { existsSync, promises as fs, readFileSync } from 'fs'
 import { createRequire } from 'module'
@@ -534,7 +534,7 @@ export function register(ctx: MainContext, readAccounts: () => AccountsSnapshot)
   // The Codex reader shares both pending promises and cached result objects.
   // The first caller observes the original request start, even across a renderer reload.
   const codexStarts = new WeakMap<AgentQuota, number>()
-  ipcMain.handle('quota:read', async (_e, opts?: { force?: boolean; cwd?: string; skip?: QuotaAgent[] }): Promise<QuotaReadings> => {
+  ctx.ipc.handle('quota:read', async (_e, opts?: { force?: boolean; cwd?: string; skip?: QuotaAgent[] }): Promise<QuotaReadings> => {
     const cwd = opts?.cwd && existsSync(opts.cwd) ? opts.cwd : tmpdir()
     beginRead()
     const snapshot = readAccounts()
@@ -554,8 +554,8 @@ export function register(ctx: MainContext, readAccounts: () => AccountsSnapshot)
     if (active) claude.account = { id: active.id, label: active.label }
     return { claude, codex, codexAccounts, antigravity }
   })
-  ipcMain.handle('quota:settings:load', () => ({ ...DEFAULT_QUOTA_SETTINGS, ...persisted.settings }))
-  ipcMain.on('quota:settings:save', (_e, settings: QuotaSettings) => {
+  ctx.ipc.handle('quota:settings:load', () => ({ ...DEFAULT_QUOTA_SETTINGS, ...persisted.settings }))
+  ctx.ipc.on('quota:settings:save', (_e, settings: QuotaSettings) => {
     persisted.settings = settings
     save()
   })

@@ -34,7 +34,7 @@ export function PaneAccounts({ entry, pane, workspaceId, workspaceName, index }:
   const label = current?.label ?? 'Account'
   return (
     <>
-      <span className="pane__account" title={label}>{label}</span>
+      <span className="pane__account" title={current?.permissionWarning ?? label}>{label}{current?.permissionWarning && " ⚠"}</span>
       <button type="button" className="pane__backups" data-auto={automatic && !!next}
         aria-haspopup="dialog" aria-expanded={open}
         aria-label={`Backup accounts for pane ${index + 1}`}
@@ -55,6 +55,8 @@ export function PaneAccounts({ entry, pane, workspaceId, workspaceName, index }:
             </header>
             <div className="ac-modal__body">
               <section className="ac-backups" aria-label="Backup accounts">
+                {current?.permissionWarning && <p className="ac-error">{label} · {current.permissionWarning}</p>}
+                {next?.permissionWarning && <p className="ac-error">{next.label} · {next.permissionWarning}</p>}
                 <div className="ac-backups__head">
                   <strong>Backup accounts</strong>
                   <label>
@@ -91,7 +93,7 @@ export function PaneAccounts({ entry, pane, workspaceId, workspaceName, index }:
                 <select className="ac-input" aria-label="Add backup account" disabled={!remaining.length} value=""
                   onChange={(e) => save([...order, e.target.value])}>
                   <option value="" disabled>{remaining.length ? 'Add backup account…' : 'All accounts listed'}</option>
-                  {remaining.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                  {remaining.map((a) => <option key={a.id} value={a.id}>{a.label}{a.permissionWarning ? ' (full access)' : ''}</option>)}
                 </select>
                 {!!plan.spent?.length && (
                   <button className="ac-btn ac-btn--sm" onClick={() =>

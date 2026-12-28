@@ -1,6 +1,6 @@
 {
   "name": "workspace-agent",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Run coding CLIs side by side, schedule routines and review tasks in a desktop workspace.",
   "homepage": "https://github.com/Mieruko/WorkSpaceAgent#readme",
   "repository": {
@@ -23,6 +23,8 @@
     "dist": "npm run build && electron-builder --publish never",
     "dist:win": "npm run dist -- --win",
     "dist:mac": "npm run dist -- --mac",
+    "release:win": "npm run dist:win -- --x64 --config.forceCodeSigning=true && npm run verify:win",
+    "verify:win": "powershell.exe -NoProfile -NonInteractive -File scripts/verify-windows-release.ps1",
     "dist:linux": "npm run dist -- --linux",
     "test:ui": "npm run build && node scripts/ui-all.cjs"
   },
@@ -40,16 +42,16 @@
     "zustand": "5.0.1"
   },
   "devDependencies": {
-    "@types/node": "22.9.0",
+    "@types/node": "22.20.8",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
-    "@vitejs/plugin-react": "4.3.4",
-    "electron": "33.2.1",
-    "electron-builder": "25.1.8",
-    "electron-vite": "2.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
     "tsx": "4.22.1",
-    "typescript": "5.6.3",
-    "vite": "5.4.11"
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   },
   "build": {
     "appId": "com.workspaceagent.app",
@@ -96,5 +98,13 @@
     "linux": {
       "target": "AppImage"
     }
+  },
+  "overrides": {
+    "tar@^7": "8.2.3",
+    "minimatch@>=7 <11.0.8": "11.0.28",
+    "semver@>=7 <7.8.6": "7.8.6"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
   }
 }

@@ -248,7 +248,11 @@ export function Composer({ swarm, group, blocked }: { swarm: Swarm; group: ChatG
       {open && (
         <div className="sw-pop" ref={pop} role="presentation">
           {managing ? (
-            <ManageCommands saved={saved} onClose={() => setManaging(false)} />
+            <ManageCommands saved={saved} onClose={() => {
+              setManaging(false)
+              setClosed(false)
+              field.current?.focus()
+            }} />
           ) : (
             <>
               <div id={listId} role="listbox" aria-label={trigger?.kind === 'mention' ? 'Mention a member' : 'Commands and skills'} className="sw-pop__list">

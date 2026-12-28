@@ -187,13 +187,14 @@ export function SwarmTasks({ swarm, workspace }: { swarm: Swarm; workspace: Work
   })
   if (tasks.length === 0) return null
 
-  const act = async (task: SwarmTask, text: string, fn: () => Promise<void>, request?: DirectionReceipt): Promise<boolean> => {
+  const act = async (task: SwarmTask, text: string, fn: () => Promise<void | string>, request?: DirectionReceipt): Promise<boolean> => {
     if (pending.current.has(task.id)) return false
     pending.current.add(task.id)
     const at = Date.now()
     setFeedback((state) => ({ ...state, [task.id]: { pending: true, text, at } }))
     try {
-      await fn()
+      const messageId = await fn()
+      if (request && typeof messageId === 'string') request = { ...request, messageId }
       setFeedback((state) => ({ ...state, [task.id]: { at, text: request ? 'Request saved.' : `${text} submitted. Current task state is shown in the list.`, request } }))
       return true
     } catch (error) {

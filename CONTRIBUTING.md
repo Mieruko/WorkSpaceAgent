@@ -8,7 +8,7 @@ A good first contribution is a small bug report with a repeatable sequence, a te
 
 1. Check [existing issues](https://github.com/Mieruko/WorkSpaceAgent/issues) for related work. Describe the user-visible outcome first.
 2. Fork the repository, clone your fork and create a short-lived branch from `main`.
-3. Install Node.js 22, npm and Git. Run `npm ci --include=optional` on the machine that will run Electron.
+3. Install Node.js 22.12 or newer, npm and Git. Run `npm ci --include=optional` on the machine that will run Electron.
 4. Use `npm run dev` to check the affected flow. See the [separate profile instructions](docs/guide.md#quick-start) if you use WorkSpaceAgent for daily work.
 
 ## What to test

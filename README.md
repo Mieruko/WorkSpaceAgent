@@ -20,9 +20,9 @@ WorkSpaceAgent brings Claude Code, Codex and other coding tools into one desktop
 
 ## Get started
 
-**Windows installer** — Download the [latest Windows x64 release](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/latest). Check the version on the release page. To try the features on `main`, build from source.
+**Windows installer** — Download the [latest Windows x64 release](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/latest). The unsigned 0.1.0 installer predates the security updates in 0.1.5. Build from source to use those updates.
 
-**From source on Windows, macOS or Linux** — Install Git and Node.js 22 with npm, then run the following commands in a terminal.
+**From source on Windows, macOS or Linux** — Install Git and Node.js 22.12 or newer with npm, then run the following commands in a terminal.
 
 ```sh
 git clone https://github.com/Mieruko/WorkSpaceAgent.git

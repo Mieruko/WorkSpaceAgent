@@ -25,8 +25,12 @@ async function eventually(test, what, ms = 12000) {
 }
 
 function bridge(profile) {
-  const { port, token } = JSON.parse(fs.readFileSync(path.join(profile, 'wsa-bridge-info.json'), 'utf8'))
+  const dir = path.join(profile, 'wsa-connections')
   return async (paneId, name, args) => {
+    const info = fs.readdirSync(dir).filter(f => f.endsWith('.info.json'))
+      .map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))).find(entry => entry.paneId === paneId)
+    assert.ok(info, 'Expected a live bridge for ' + paneId)
+    const { port, token } = info
     const response = await fetch('http://127.0.0.1:' + port + '/call', {
       method: 'POST', headers: { 'x-wsa-token': token, 'content-type': 'application/json' },
       body: JSON.stringify({ paneId, name, arguments: args })

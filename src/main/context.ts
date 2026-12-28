@@ -1,9 +1,11 @@
 import { app, type BrowserWindow } from 'electron'
 import { join } from 'path'
+import type { trustedIpc } from './renderer-security'
 import type { PtyManager } from './pty'
 
 /** What a feature module gets from the main process when it registers its IPC handlers. */
 export interface MainContext {
+  ipc: ReturnType<typeof trustedIpc>
   getWindow: () => BrowserWindow | null
   /** Sends an event to the renderer; dropped while no window is open. */
   send: (channel: string, ...args: unknown[]) => void

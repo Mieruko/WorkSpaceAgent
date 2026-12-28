@@ -30,7 +30,6 @@ function ipc(t: TestContext) {
   }
   stub('electron', {
     powerMonitor: app,
-    ipcMain: { handle: handlers.set.bind(handlers) },
     app: Object.assign(app, { whenReady: async () => {} }),
     Notification: { isSupported: () => false }
   })
@@ -38,7 +37,8 @@ function ipc(t: TestContext) {
   stub('../env', { agentEnv: () => ({}) })
   stub('../persistence', { loadState: async () => ({ workspaces: [{ id: 'w', path: '.' }] }) })
   stub('./memory-context', { promptWithMemorySnapshot: () => fake.prompt() })
-  const { register } = require('./routines') as typeof import('./routines')
+  const routines = require('./routines') as typeof import('./routines')
+  const register = (ctx: MainContext) => routines.register({ ...ctx, ipc: { handle: handlers.set.bind(handlers), on: () => {} } })
   t.after(() => { delete require.cache[require.resolve('./routines')] })
   t.mock.timers.enable({ apis: ['setTimeout'] })
   return { app, fake, register, invoke, list }

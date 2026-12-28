@@ -12,7 +12,7 @@ Run coding assistants side by side on your desktop. Give one agent a task in a s
 
 | What you want | Where to start |
 | --- | --- |
-| All features described here | Build **0.1.4** from this repository using the steps below. |
+| All features described here | Build **0.1.5** from this repository using the steps below. |
 | A Windows installer | Check the version and checksum on the [Windows releases page](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases). Older installers have fewer features. |
 | A first look without a model account | Open a folder in **Code** and launch **Shell**. |
 
@@ -20,7 +20,7 @@ WorkSpaceAgent uses your installed command-line tools and their accounts. Your p
 
 ## Quick start
 
-Use **Node.js 22** with npm, Git and a desktop session. For isolated tasks, use Git **2.38 or newer**, a checked-out branch with at least one commit, and a configured Git name and email.
+Use **Node.js 22.12 or newer** with npm, Git and a desktop session. For isolated tasks, use Git **2.38 or newer**, a checked-out branch with at least one commit, and a configured Git name and email.
 
 ```sh
 git clone https://github.com/Mieruko/WorkSpaceAgent.git
@@ -152,6 +152,13 @@ Open projects you trust. Terminal commands, task checks and scheduled routines e
 
 Claude Code and Codex receive the `workspace_agent` MCP bridge through launch arguments. Antigravity uses a global MCP entry that the app may register. Inspect it with `agy mcp list`. The bridge routes calls through a local server and identifies the originating pane.
 
+### Account and file safety
+
+- **Codex profiles.** Each profile keeps its own permission settings. Review the full-access warning in Accounts before using an existing profile or switching to a backup. Older versions may have copied full access from the default profile. Check each profile’s `config.toml` and choose the permissions you intend. Upgrading leaves existing settings in place.
+- **Agent credentials.** Agent processes filter common credential variables by name. A plain Shell keeps the usual environment. For intentional access, list variable names in `WSA_ENV_ALLOW_CODEX` or `WSA_ENV_ALLOW_CLAUDE`. For a separate pane account, append an underscore and its uppercase account ID to that variable name. Never put the key value in this list. Processes running as the same OS user may still have access to that user's files.
+- **Pasted files.** Temporary copies go in the `pastes` folder of the app profile with a default lifetime of 24 hours. Set `WSA_PASTE_RETENTION_HOURS` to a value from 1 to 168 to adjust it. Cleanup runs on startup and hourly. Files made by older versions in the system temporary folder may still need manual review.
+- **Local tools.** Each pane receives a separate MCP credential that expires when the process exits. Keep `wsa-connections` private.
+
 ## Build and test
 
 Run these commands at the repository root after `npm ci --include=optional`.
@@ -174,7 +181,7 @@ Build on the target platform. The [native build workflow](../.github/workflows/p
 | macOS Apple Silicon or Intel | `npm run dist:mac -- --arm64` or `npm run dist:mac -- --x64` | `.dmg` |
 | Linux x64 | `npm run dist:linux -- --x64` | `.AppImage` |
 
-For example, check a Windows build with `node scripts/platform-smoke.mjs dist/win-unpacked/WorkSpaceAgent.exe`. Signing and notarization require separate credentials. Live provider sessions can consume quota. The standard test suite uses local fixtures.
+For example, check a Windows build with `node scripts/platform-smoke.mjs dist/win-unpacked/WorkSpaceAgent.exe`. To prepare a signed Windows x64 release, configure a trusted signing certificate in electron-builder and use `npm run release:win`. This command checks the app and installer signatures and creates a SHA-256 file without uploading anything. Use `npm run verify:win` to repeat the check. Live provider sessions can consume quota. The standard test suite uses local fixtures.
 
 ### Source map
 

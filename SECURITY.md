@@ -8,7 +8,7 @@ Include the affected version or commit, operating system, CPU architecture, CLI 
 
 ## Keep these files private
 
-- CLI home directories, login files, cookies, local MCP bridge credentials and session histories
+- CLI home directories, login files, cookies, local MCP bridge credentials in `wsa-connections/`, files in `pastes/` and session histories
 - The Electron user data directory, account profiles, task content, Swarm records and application logs
 - Project notes in `.wsa/memory/`, terminal captures, private repository URLs and unredacted handoff reports
 - Signing keys, provider secrets and environment files

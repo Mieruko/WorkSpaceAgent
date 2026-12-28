@@ -508,9 +508,9 @@ export function memoryHandlers(store: MemoryStore, loadState: StateReader = read
 
 export function register(ctx: MainContext): void {
   // Keep Electron out of the filesystem store so node:test can exercise it directly.
-  const { app, ipcMain } = require('electron') as typeof import('electron')
+  const { app } = require('electron') as typeof import('electron')
   memoryStore.dispose()
   memoryStore = new MemoryStore((event) => ctx.send('memory:event', event))
-  for (const [channel, handler] of Object.entries(memoryHandlers(memoryStore))) ipcMain.handle(channel, handler)
+  for (const [channel, handler] of Object.entries(memoryHandlers(memoryStore))) ctx.ipc.handle(channel, handler)
   app.on('before-quit', () => memoryStore.dispose())
 }

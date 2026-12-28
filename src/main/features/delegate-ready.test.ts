@@ -390,7 +390,9 @@ test('text that stands before the prompt in the input is told from its label, it
   const pasted = (count: number): string => `[Pasted Content ${count} chars]`
   const chars = pasted(length), quoting = `${prompt}\nSee [Pasted Content 72 chars] and ${label}.`
   const spaced = 'first part\n\nsecond part'
-  const quotingOwn = quoting.replace(/\n/, ' ')
+  // Keep all other line breaks in the quoted prompt for this test.
+  const firstBreak = quoting.indexOf('\n')
+  const quotingOwn = quoting.slice(0, firstBreak) + ' ' + quoting.slice(firstBreak + 1)
   const asking = 'How do I expand\n[Pasted text #1 +40 lines] or see [Pasted text #1 +40 lines]\nor [Pasted Content 1777 chars]?'
   for (const [text, of] of [
     ['LOCAL' + label, prompt], ['restored draft\nsecond line ' + label, prompt], ['restored draft\n' + label, prompt],

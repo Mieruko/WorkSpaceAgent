@@ -1,5 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'path'
+import { stat } from 'node:fs/promises'
+import { localDirectoryPath, rendererPolicy, trustedIpc, validLaunch, validPane, validSize } from './renderer-security'
 import { isModelAgent, type ModelAgent, type PersistedState, type PtyCreateOptions } from '@shared/types'
 import { discoverAgentModels } from './agent-models'
 import { desktopPath, detectAgents } from './agents'
@@ -29,6 +31,8 @@ if (!app.requestSingleInstanceLock()) {
 
 if (process.platform !== 'win32') process.env.PATH = desktopPath(process.env.PATH ?? '')
 let win: BrowserWindow | null = null
+const renderer = rendererPolicy(app.isPackaged, join(__dirname, '../renderer/index.html'), process.env.ELECTRON_RENDERER_URL)
+const ipc = trustedIpc(ipcMain, () => win, renderer.accepts)
 
 app.on('second-instance', () => {
   if (win) {
@@ -38,7 +42,7 @@ app.on('second-instance', () => {
 })
 
 const send = (channel: string, ...args: unknown[]): void => {
-  if (win && !win.isDestroyed()) win.webContents.send(channel, ...args)
+  if (win && !win.isDestroyed() && renderer.accepts(win.webContents.getURL())) win.webContents.send(channel, ...args)
 }
 
 const ptys: PtyManager = new PtyManager({
@@ -48,7 +52,7 @@ const ptys: PtyManager = new PtyManager({
 }, async (id, prompt, firstTask) =>
   isModelAgent(ptys.info(id)?.agent ?? 'shell') ? promptWithMemory(prompt, firstTask) : prompt)
 
-const ctx: MainContext = { getWindow: () => win, send, ptys, dataFile }
+const ctx: MainContext = { getWindow: () => win, ipc, send, ptys, dataFile }
 browser.register(ctx)
 routines.register(ctx)
 const readAccounts = accounts.register(ctx)
@@ -73,6 +77,8 @@ function createWindow(): void {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       webviewTag: true,
+      nodeIntegration: false,
+      webSecurity: true,
       sandbox: true,
       contextIsolation: true
     }
@@ -107,16 +113,22 @@ function createWindow(): void {
     ptys.closeAll()
     win = null
   })
+  win.webContents.on('will-navigate', (event) => {
+    if (!renderer.accepts(event.url)) event.preventDefault()
+  })
+  win.webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame && !renderer.accepts(event.url)) event.preventDefault()
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
 
-  if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else win.loadFile(join(__dirname, '../renderer/index.html'))
+  void win.loadURL(renderer.url)
 }
 
-ipcMain.handle('pty:create', (_e, opts: PtyCreateOptions) => {
+ipc.handle('pty:create', (_e, opts: PtyCreateOptions) => {
+  if (!validLaunch(opts)) throw new Error('Invalid terminal launch settings')
   // Swarm members run lean: capped tool output and earlier compaction (see lean.ts).
   markLean(opts.id, opts.lean === true)
   const hub = swarm.getSwarmHub()
@@ -124,34 +136,46 @@ ipcMain.handle('pty:create', (_e, opts: PtyCreateOptions) => {
   else ptys.create(opts)
   return ptys.accountId(opts.id)
 })
-ipcMain.on('pty:write', (_e, id: string, data: string) => ptys.write(id, data))
-ipcMain.on('pty:sendPrompt', (_e, id: string, text: string) => ptys.sendPrompt(id, text))
-ipcMain.handle('pty:submitTask', (_e, id: string, text: string, attemptId: string, accountId?: string) =>
-  ptys.submitTask(id, text, attemptId, accountId))
-ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => ptys.resize(id, cols, rows))
-ipcMain.on('pty:kill', (_e, id: string) => ptys.kill(id))
+ipc.on('pty:write', (_e, id: string, data: string) => {
+  if (validPane(id) && typeof data === 'string') ptys.write(id, data)
+})
+ipc.on('pty:sendPrompt', (_e, id: string, text: string) => {
+  if (validPane(id) && typeof text === 'string') ptys.sendPrompt(id, text)
+})
+ipc.handle('pty:submitTask', (_e, id: string, text: string, attemptId: string, accountId?: string) => {
+  if (!validPane(id) || typeof text !== 'string' || !validPane(attemptId) || (accountId !== undefined && !validPane(accountId)))
+    throw new Error('Invalid terminal submission')
+  return ptys.submitTask(id, text, attemptId, accountId)
+})
+ipc.on('pty:resize', (_e, id: string, cols: number, rows: number) => {
+  if (validPane(id) && validSize(cols, rows)) ptys.resize(id, cols, rows)
+})
+ipc.on('pty:kill', (_e, id: string) => { if (validPane(id)) ptys.kill(id) })
 
-ipcMain.handle('store:load', () => loadState())
-ipcMain.on('store:save', (_e, state: PersistedState) => {
+ipc.handle('store:load', () => loadState())
+ipc.on('store:save', (_e, state: PersistedState) => {
   sessions.prune(state)
   void saveState(state)
 })
 
-ipcMain.handle('store:checkpoint', async () => { await flushState(true) })
+ipc.handle('store:checkpoint', async () => { await flushState(true) })
 
-ipcMain.handle('agents:detect', async () => {
+ipc.handle('agents:detect', async () => {
   const [found] = await Promise.all([detectAgents(), mcpReady])
   routines.updateAvailability(found)
   return found
 })
-ipcMain.handle('agents:models', (_e, agent: ModelAgent, cwd: string) => discoverAgentModels(agent, cwd))
-ipcMain.handle('dialog:pickFolder', async () => {
+ipc.handle('agents:models', (_e, agent: ModelAgent, cwd: string) => discoverAgentModels(agent, cwd))
+ipc.handle('dialog:pickFolder', async () => {
   if (!win) return null
   const result = await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
   return result.canceled ? null : result.filePaths[0]
 })
-ipcMain.on('shell:openPath', (_e, path: string) => shell.openPath(path))
-ipcMain.on('window:focus', () => {
+ipc.on('shell:openPath', (_e, path: string) => {
+  if (!localDirectoryPath(path)) return
+  void stat(path).then((info) => { if (info.isDirectory()) return shell.openPath(path) }).catch(() => {})
+})
+ipc.on('window:focus', () => {
   if (!win) return
   if (win.isMinimized()) win.restore()
   win.focus()

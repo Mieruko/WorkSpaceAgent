@@ -524,7 +524,7 @@ export interface SwarmApi {
   /** Clears a stopped swarm and its messages. */
   remove: (swarmId: string) => Promise<void>
   /** A message from the user to one member (by name) or 'all'. */
-  send: (swarmId: string, to: string, text: string, command?: SwarmCommandInvocation) => Promise<void>
+  send: (swarmId: string, to: string, text: string, command?: SwarmCommandInvocation) => Promise<string>
   /** The user looked at the terminal: type this message once more, for this recipient only. */
   resend: (swarmId: string, messageId: string, paneId: string) => Promise<void>
   /** The user looked at the terminal: nothing more to do for this recipient ('ended' when it arrived, else 'dropped'). */

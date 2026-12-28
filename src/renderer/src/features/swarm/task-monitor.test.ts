@@ -128,6 +128,9 @@ test('a successful send tracks delivery independently from applying a Lead decis
   assert.match(directionDelivery(receipt, swarm, [{ ...message, at: 99 }], []), /Waiting for a delivery update/)
   assert.match(directionDelivery(receipt, swarm, [{ ...message, swarmId: 'other' }], []), /Waiting for a delivery update/)
   assert.match(directionDelivery(receipt, swarm, [message], []), /Queued for Lead/)
+  const exact = { ...receipt, messageId: 'confirmed', since: message.at + 10 }
+  assert.match(directionDelivery(exact, swarm, [{ ...message, id: 'confirmed' }], []), /Queued for Lead/)
+  assert.match(directionDelivery(exact, swarm, [{ ...message, id: 'another', at: exact.since + 1 }], []), /Waiting for a delivery update/)
   assert.match(directionDelivery(receipt, { ...swarm, status: 'stopped', interrupted: true }, [message], []), /resumed for delivery/)
   assert.equal(directionDelivery(receipt, { ...swarm, status: 'stopped' }, [message], []), 'Messaging stopped.')
   assert.match(directionDelivery(receipt, swarm, [{ ...message, status: 'delivered', delivered: true }], []), /Delivered to Lead/)

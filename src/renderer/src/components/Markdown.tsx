@@ -34,7 +34,11 @@ type Block =
 
 function parse(src: string): Block[] {
   const lines = src.replace(/\r\n/g, '\n').split('\n')
-  const comment = (line: string): boolean => /^\s*<!--.*-->\s*$/.test(line)
+  // This parser receives individual lines. React escapes the text of every visible line.
+  const comment = (line: string): boolean => {
+    const value = line.trim()
+    return value.length >= 7 && value.startsWith('<!--') && value.endsWith('-->')
+  }
   const out: Block[] = []
   let i = 0
   while (i < lines.length) {

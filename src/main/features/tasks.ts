@@ -1,4 +1,4 @@
-import { app, ipcMain } from 'electron'
+import { app } from 'electron'
 import { resolve } from 'node:path'
 import type { MainContext } from '../context'
 import { shellCommandFor } from '../agents'
@@ -7,14 +7,14 @@ import { TaskRunner, setSharedTaskRunner } from './task-runner'
 export function register(ctx: MainContext): void {
   const runner = new TaskRunner(process.platform === 'win32' ? shellCommandFor('shell').file : undefined)
   setSharedTaskRunner(runner)
-  ipcMain.handle('tasks:worktreeSupport', (_e, path: string) => runner.worktreeSupport(path))
-  ipcMain.handle('tasks:prepare', (_e, ...args: Parameters<TaskRunner['prepare']>) => runner.prepare(...args))
-  ipcMain.handle('tasks:snapshot', (_e, cwd: string) => runner.snapshot(cwd))
-  ipcMain.handle('tasks:changes', (_e, ...args: Parameters<TaskRunner['changes']>) => runner.changes(...args))
-  ipcMain.handle('tasks:fileDiff', (_e, ...args: Parameters<TaskRunner['fileDiff']>) => runner.fileDiff(...args))
-  ipcMain.handle('tasks:verify', (_e, cwd: string, commands: string[], id?: string) => runner.verify(cwd, commands, undefined, id))
-  ipcMain.handle('tasks:cancelVerification', (_e, cwd: string, id?: string) => runner.cancelVerification(cwd, id))
-  ipcMain.handle('tasks:merge', (_e, ...args: Parameters<TaskRunner['merge']>) => {
+  ctx.ipc.handle('tasks:worktreeSupport', (_e, path: string) => runner.worktreeSupport(path))
+  ctx.ipc.handle('tasks:prepare', (_e, ...args: Parameters<TaskRunner['prepare']>) => runner.prepare(...args))
+  ctx.ipc.handle('tasks:snapshot', (_e, cwd: string) => runner.snapshot(cwd))
+  ctx.ipc.handle('tasks:changes', (_e, ...args: Parameters<TaskRunner['changes']>) => runner.changes(...args))
+  ctx.ipc.handle('tasks:fileDiff', (_e, ...args: Parameters<TaskRunner['fileDiff']>) => runner.fileDiff(...args))
+  ctx.ipc.handle('tasks:verify', (_e, cwd: string, commands: string[], id?: string) => runner.verify(cwd, commands, undefined, id))
+  ctx.ipc.handle('tasks:cancelVerification', (_e, cwd: string, id?: string) => runner.cancelVerification(cwd, id))
+  ctx.ipc.handle('tasks:merge', (_e, ...args: Parameters<TaskRunner['merge']>) => {
     // A task agent must not be writing while its reviewed checkout is integrated.
     const state = ctx.ptys
     const panes = liveTaskPanes.get(pathKey(args[1].path)) ?? new Set<string>()

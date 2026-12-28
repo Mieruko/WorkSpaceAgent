@@ -12,7 +12,7 @@ WorkSpaceAgent là ứng dụng máy tính giúp bạn làm việc với nhiều
 
 | Bạn muốn | Cách bắt đầu |
 | --- | --- |
-| Dùng các tính năng trong tài liệu này | Chạy bản **0.1.4** từ mã nguồn theo hướng dẫn bên dưới. |
+| Dùng các tính năng trong tài liệu này | Chạy bản **0.1.5** từ mã nguồn theo hướng dẫn bên dưới. |
 | Tải bộ cài Windows | Kiểm tra số phiên bản và mã SHA-256 trên [trang phát hành](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases). Các bộ cài cũ có ít tính năng hơn. |
 | Thử giao diện khi chưa có tài khoản AI | Mở một thư mục trong **Code** và chọn **Shell**. |
 
@@ -20,7 +20,7 @@ WorkSpaceAgent là ứng dụng máy tính giúp bạn làm việc với nhiều
 
 ## Chạy từ mã nguồn
 
-Chuẩn bị **Node.js 22** kèm npm, Git và môi trường có giao diện đồ họa. Để giao việc trong Git worktree riêng, dùng Git **2.38 trở lên**, một nhánh đã có ít nhất một commit và cấu hình tên cùng email cho Git.
+Chuẩn bị **Node.js 22.12 trở lên** kèm npm, Git và môi trường có giao diện đồ họa. Để giao việc trong Git worktree riêng, dùng Git **2.38 trở lên**, một nhánh đã có ít nhất một commit và cấu hình tên cùng email cho Git.
 
 ```sh
 git clone https://github.com/Mieruko/WorkSpaceAgent.git
@@ -152,6 +152,13 @@ Chỉ mở dự án bạn tin cậy. Lệnh terminal, lệnh kiểm tra và tác
 
 Claude Code và Codex nhận cấu hình cầu nối MCP `workspace_agent` qua tham số khởi chạy. Với Antigravity, ứng dụng có thể đăng ký một mục MCP toàn cục. Dùng `agy mcp list` để xem. Cầu nối chuyển yêu cầu qua máy chủ cục bộ và xác định ô đã gửi.
 
+### Quyền tài khoản và tệp tạm
+
+- **Hồ sơ Codex.** Mỗi hồ sơ giữ cấu hình quyền riêng. Xem cảnh báo toàn quyền trong Accounts trước khi dùng hồ sơ cũ hoặc chuyển sang tài khoản dự phòng. Bản cũ có thể đã sao chép quyền từ hồ sơ mặc định. Hãy kiểm tra `config.toml` của từng hồ sơ vì bản nâng cấp giữ nguyên các thiết lập hiện có.
+- **Khóa dịch vụ.** Ứng dụng lọc các biến môi trường thường chứa khóa trước khi mở trợ lý. Ô Shell thông thường vẫn giữ môi trường của bạn. Khi cần cho phép, liệt kê tên biến trong `WSA_ENV_ALLOW_CODEX` hoặc `WSA_ENV_ALLOW_CLAUDE`. Với ô dùng tài khoản phụ, thêm dấu gạch dưới và ID tài khoản viết hoa vào cuối tên biến cấu hình. Chỉ ghi tên biến, tuyệt đối không ghi giá trị khóa. Các tiến trình chạy dưới cùng người dùng hệ điều hành vẫn có thể đọc tệp của người dùng đó.
+- **Tệp đã dán.** Bản tạm được lưu trong thư mục `pastes` của hồ sơ ứng dụng. Mặc định tệp hết hạn sau 24 giờ. Có thể đặt `WSA_PASTE_RETENTION_HOURS` từ 1 đến 168 giờ. Ứng dụng dọn tệp khi khởi động và mỗi giờ. Các bản trước có thể còn để lại tệp trong thư mục tạm của hệ thống.
+- **Công cụ cục bộ.** Mỗi ô có mã xác thực MCP riêng, hết hiệu lực khi tiến trình kết thúc. Giữ kín thư mục `wsa-connections`.
+
 ## Đóng gói và kiểm thử
 
 Chạy các lệnh sau tại thư mục gốc sau khi cài bằng `npm ci --include=optional`.
@@ -174,7 +181,7 @@ Chạy các lệnh sau tại thư mục gốc sau khi cài bằng `npm ci --incl
 | macOS Apple Silicon hoặc Intel | `npm run dist:mac -- --arm64` hoặc `npm run dist:mac -- --x64` | `.dmg` |
 | Linux x64 | `npm run dist:linux -- --x64` | `.AppImage` |
 
-Trên Windows, kiểm tra bản đóng gói bằng `node scripts/platform-smoke.mjs dist/win-unpacked/WorkSpaceAgent.exe`. Ký số và công chứng ứng dụng cần thông tin xác thực riêng. Phiên làm việc với nhà cung cấp thật có thể tiêu hao hạn mức. Bộ kiểm thử tiêu chuẩn sử dụng dữ liệu mô phỏng trên máy.
+Trên Windows, kiểm tra bản đóng gói bằng `node scripts/platform-smoke.mjs dist/win-unpacked/WorkSpaceAgent.exe`. Khi phát hành Windows x64, cấu hình chứng thư ký mã tin cậy cho electron-builder và chạy `npm run release:win`. Lệnh này kiểm tra chữ ký ứng dụng lẫn bộ cài, tạo tệp SHA-256 và giữ kết quả trên máy. Dùng `npm run verify:win` để kiểm tra lại chữ ký. Phiên làm việc với nhà cung cấp thật có thể tiêu hao hạn mức. Bộ kiểm thử tiêu chuẩn sử dụng dữ liệu mô phỏng trên máy.
 
 ### Cấu trúc mã nguồn
 

@@ -39,6 +39,7 @@ function fixture(w, members, before) {
       const at = Date.now()
       event.sender.send('swarm:event', { type: 'message', message: { id: 'request', swarmId, to, text, at,
         from: 'user', delivered: false, deliveries: { lead: { state: 'unknown', at, reason: 'Check delivery before you send again.' } } } })
+      return 'request'
     })
     stub('list', () => ({ swarms: [team], messages: [], members: [state(phases[1])], tasks: [task] }))
     stub('stop', async (event, id) => {

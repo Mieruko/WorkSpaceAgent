@@ -266,6 +266,7 @@ function AccountRow({ account, entry, onClose }: { account: Account; entry: Agen
         <div className="ac-row__dir" title={account.dir}>
           {account.dir}
         </div>
+        {account.permissionWarning && <div className="ac-error">{account.permissionWarning}</div>}
         {entry.agent === 'codex' && (
           <label className="ac-rotation">
             <input type="checkbox" checked={account.inRotation ?? false} disabled={busy}

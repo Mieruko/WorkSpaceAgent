@@ -20,9 +20,9 @@ WorkSpaceAgent giúp bạn dùng Claude Code, Codex và các trợ lý lập tr�
 
 ## Bắt đầu
 
-**Bộ cài Windows** — Tải [bản Windows x64 mới nhất](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/latest). Xem số phiên bản trên trang tải. Để dùng những tính năng hiện có trên nhánh `main`, bạn có thể chạy từ mã nguồn.
+**Bộ cài Windows** — Tải [bản Windows x64 mới nhất](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/latest). Bộ cài 0.1.0 chưa ký số và chưa có các cập nhật bảo mật của bản 0.1.5. Để dùng bản đã cập nhật, hãy chạy từ mã nguồn.
 
-**Chạy từ mã nguồn trên Windows, macOS hoặc Linux** — Cài Git và Node.js 22 kèm npm, rồi mở terminal và chạy các lệnh sau.
+**Chạy từ mã nguồn trên Windows, macOS hoặc Linux** — Cài Git và Node.js 22.12 trở lên kèm npm, rồi mở terminal và chạy các lệnh sau.
 
 ```sh
 git clone https://github.com/Mieruko/WorkSpaceAgent.git

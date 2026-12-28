@@ -3229,7 +3229,7 @@ export async function excludeAppFolder(root: string): Promise<void> {
 
 export function register(ctx: MainContext): void {
   // Loaded lazily so the hub above stays importable without Electron (tests).
-  const { ipcMain, Notification } = require('electron') as typeof import('electron')
+  const { Notification } = require('electron') as typeof import('electron')
   const file = ctx.dataFile('swarms.json')
   const store = swarmStore(file)
   const initial = store.load()
@@ -3384,34 +3384,34 @@ export function register(ctx: MainContext): void {
     const workspace = (await loadState()).workspaces?.find(w => w.id === swarm?.workspaceId && sameRoot(w.path, swarm.root))
     return new Set(workspace?.panes.filter(p => p.swarmId === id && !p.taskId).map(p => p.id))
   }
-  ipcMain.handle('swarm:list', async () => { await reconciled; return h.snapshot() })
-  ipcMain.handle('swarm:inspectTask', (_e, swarmId: string, id?: string, integrated?: boolean) => h.inspectTask(String(swarmId), id, integrated))
-  ipcMain.handle('swarm:start', (_e, input: SwarmStartInput) => h.start(input))
-  ipcMain.handle('swarm:stop', (_e, swarmId: string) => h.stop(String(swarmId)))
-  ipcMain.handle('swarm:recovery', async (_e, id: string) => {
+  ctx.ipc.handle('swarm:list', async () => { await reconciled; return h.snapshot() })
+  ctx.ipc.handle('swarm:inspectTask', (_e, swarmId: string, id?: string, integrated?: boolean) => h.inspectTask(String(swarmId), id, integrated))
+  ctx.ipc.handle('swarm:start', (_e, input: SwarmStartInput) => h.start(input))
+  ctx.ipc.handle('swarm:stop', (_e, swarmId: string) => h.stop(String(swarmId)))
+  ctx.ipc.handle('swarm:recovery', async (_e, id: string) => {
     const panes = await bindings(id)
     // Git may have been unreachable when the app started.
     await h.reconcileMerges()
     return h.recovery(id, panes)
   })
-  ipcMain.handle('swarm:resume', async (_e, id: string, plan: SwarmRecovery) => {
+  ctx.ipc.handle('swarm:resume', async (_e, id: string, plan: SwarmRecovery) => {
     if (!plan || plan.swarmId !== id) throw new Error('Check sessions before resuming.')
     return h.resume(id, plan, await bindings(id))
   })
-  ipcMain.handle('swarm:setBudget', (_e, swarmId: string, budget: unknown) => h.setBudget(String(swarmId), budget))
-  ipcMain.handle('swarm:cancelTask', (_e, swarmId: string, taskId: string) => h.cancelTask(String(swarmId), String(taskId)))
-  ipcMain.handle('swarm:retryTask', (_e, swarmId: string, taskId: string) => h.retryTask(String(swarmId), String(taskId)))
-  ipcMain.handle('swarm:remove', (_e, swarmId: string) => h.remove(String(swarmId)))
-  ipcMain.handle('swarm:resend', (_e, swarmId: string, id: string, pane: string) => h.resend(String(swarmId), String(id), String(pane)))
-  ipcMain.handle('swarm:settle', (_e, swarmId: string, id: string, pane: string, arrived: boolean) => {
+  ctx.ipc.handle('swarm:setBudget', (_e, swarmId: string, budget: unknown) => h.setBudget(String(swarmId), budget))
+  ctx.ipc.handle('swarm:cancelTask', (_e, swarmId: string, taskId: string) => h.cancelTask(String(swarmId), String(taskId)))
+  ctx.ipc.handle('swarm:retryTask', (_e, swarmId: string, taskId: string) => h.retryTask(String(swarmId), String(taskId)))
+  ctx.ipc.handle('swarm:remove', (_e, swarmId: string) => h.remove(String(swarmId)))
+  ctx.ipc.handle('swarm:resend', (_e, swarmId: string, id: string, pane: string) => h.resend(String(swarmId), String(id), String(pane)))
+  ctx.ipc.handle('swarm:settle', (_e, swarmId: string, id: string, pane: string, arrived: boolean) => {
     if (typeof arrived !== 'boolean') throw new Error('Confirm whether this message arrived.')
     h.settle(String(swarmId), String(id), String(pane), arrived)
   })
-  ipcMain.handle('swarm:send', (_e, swarmId: string, to: string, text: string, command?: SwarmCommandInvocation) => {
-    h.send(String(swarmId), 'user', String(to), String(text), command ?? undefined)
+  ctx.ipc.handle('swarm:send', (_e, swarmId: string, to: string, text: string, command?: SwarmCommandInvocation) => {
+    return h.send(String(swarmId), 'user', String(to), String(text), command ?? undefined).id
   })
   const skillCache = new Map<string, { at: number; skills: Promise<SwarmSkill[]> }>()
-  ipcMain.handle('swarm:skills', (_e, swarmId: string) => {
+  ctx.ipc.handle('swarm:skills', (_e, swarmId: string) => {
     const swarm = h.getSwarm(String(swarmId))
     if (!swarm) return []
     const hit = skillCache.get(swarm.root)
