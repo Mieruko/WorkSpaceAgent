@@ -1,0 +1,95 @@
+.markdown code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+}
+
+.markdown {
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote {
+  margin: 0 0 8px;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 22px;
+}
+
+.markdown li + li {
+  margin-top: 2px;
+}
+
+.markdown__heading {
+  font-weight: 600;
+}
+
+.markdown blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text-dim);
+}
+
+.markdown a {
+  color: var(--accent);
+}
+
+/* [[note]] links into shared memory: a small accent chip; a missing note is dashed and offers to be created. */
+.md-wiki {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 1px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.95em;
+  line-height: 1.5;
+  vertical-align: baseline;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.md-wiki:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.md-wiki--missing {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.md-wiki--missing::after {
+  content: '+';
+  margin-left: 4px;
+  color: var(--accent);
+}
+
+.markdown__code {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  font: 12px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.markdown__code code {
+  padding: 0;
+  background: none;
+}

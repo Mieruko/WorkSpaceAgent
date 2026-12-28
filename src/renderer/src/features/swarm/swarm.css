@@ -1,0 +1,1902 @@
+/* Swarm view: launch a team, then watch it as a room — who is on it, what they say, and the shared plan. */
+
+/* Swarm follows the app: whatever is chosen lights up in the accent; the rest of its colour comes from the agents. */
+/* The swarm room stays pure black like the terminals: panels are told apart by hairlines, not grey fills. */
+.sw-view {
+  --bg-elev: var(--bg);
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.sw-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-7) 64px;
+}
+
+.sw-title {
+  margin: 0;
+  font: 600 var(--fs-xl) / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.sw-lede {
+  max-width: 62ch;
+  margin: var(--space-4) 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+}
+
+.sw-label {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.sw-muted {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.sw-error {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.sw-danger {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: color-mix(in srgb, var(--danger) 16%, var(--bg-hover));
+  color: var(--danger);
+}
+
+.sw-input {
+  height: 32px;
+  min-width: 0;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.sw-input:focus,
+.sw-mission:focus,
+.sw-composer__text:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.sw-select option {
+  background: var(--bg-elev);
+}
+
+/* ---------- launch ---------- */
+
+.sw-launch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  width: min(100%, 860px);
+  margin: 0 auto;
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+
+.sw-launch__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.sw-launch__head .sw-title {
+  font-size: var(--fs-2xl);
+}
+
+/* Three beats of how a swarm runs, joined by a hairline. */
+.sw-flow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-flow li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.sw-flow li span {
+  display: inline-flex;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-active);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.sw-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-card);
+}
+
+.sw-step__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sw-mission {
+  min-height: 84px;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  resize: vertical;
+  box-shadow: var(--shadow-inset);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.sw-mission::placeholder {
+  color: var(--text-faint);
+}
+
+.sw-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sw-example {
+  padding: 3px var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.sw-example:hover {
+  border-style: solid;
+  border-color: var(--text-dim);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Preset cards: name and size up top, then the team itself — one tile per member, agent colour plus a role badge. */
+.sw-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.sw-preset {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  text-align: left;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur-slow) var(--ease-out);
+}
+
+.sw-preset:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elev);
+}
+
+/* No check mark: the chosen team simply lights up. */
+.sw-preset[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
+  box-shadow: var(--glow-accent);
+}
+
+.sw-preset__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sw-preset__label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sw-preset__count {
+  flex: 0 0 auto;
+  padding: 1px var(--space-4);
+  border-radius: 999px;
+  background: var(--bg-active);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+
+
+.sw-preset__team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.sw-preset__mate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 42px;
+}
+
+.sw-preset__tile {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Opaque tiles: the shared translucent square muddies when tiles sit on a tinted card. */
+.sw-preset__tile .agent-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--agent-color) 18%, var(--bg-elev));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agent-color) 38%, transparent);
+  transition: transform var(--dur-slow) var(--ease-out), box-shadow var(--dur) var(--ease);
+}
+
+.sw-preset:hover .sw-preset__tile .agent-icon,
+.sw-preset[aria-pressed='true'] .sw-preset__tile .agent-icon {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--agent-color) 60%, transparent), 0 4px 12px color-mix(in srgb, var(--agent-color) 18%, transparent);
+}
+
+.sw-preset:hover .sw-preset__tile .agent-icon {
+  transform: translateY(-1px);
+}
+
+.sw-preset__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.sw-preset__badge--lead {
+  border-color: var(--text-dim);
+  color: var(--text);
+}
+
+.sw-preset__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-preset[aria-pressed='true'] .sw-preset__name {
+  color: var(--text);
+}
+
+/* Member rows share their column template with the header. */
+.sw-members__head,
+.sw-member {
+  display: grid;
+  grid-template-columns: 30px minmax(92px, 1fr) 120px 154px minmax(125px, 1.15fr) minmax(104px, 1fr) 28px;
+  grid-template-areas: 'role name rolesel agent model account remove';
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sw-members__head {
+  margin-top: var(--space-4);
+  padding: 0 var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sw-members__model-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sw-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-refresh:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.sw-refresh:disabled {
+  opacity: 0.6;
+}
+
+.sw-refresh--loading svg {
+  animation: sw-spin 0.9s linear infinite;
+}
+
+@keyframes sw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sw-members {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-member {
+  grid-template-areas:
+    'role name rolesel agent model account remove'
+    '. . . preferences preferences preferences .';
+  row-gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.sw-member:hover,
+.sw-member:focus-within {
+  background: color-mix(in srgb, var(--bg-hover) 55%, transparent);
+}
+
+.sw-member__role {
+  grid-area: role;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-dim);
+}
+
+.sw-member__role--lead {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.sw-member__name {
+  grid-area: name;
+}
+
+.sw-member__rolesel {
+  grid-area: rolesel;
+}
+
+.sw-member__model {
+  grid-area: model;
+}
+
+.sw-member__account {
+  grid-area: account;
+}
+
+.sw-member__preferences {
+  grid-area: preferences;
+  display: flex;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.sw-member__preferences label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-member__preferences select {
+  flex: 1;
+  color: var(--text);
+}
+
+.sw-member__remove {
+  grid-area: remove;
+}
+
+.sw-model-note {
+  grid-column: 2 / -2;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-model-note--error {
+  color: var(--st-waiting);
+}
+
+.sw-mate__model {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+/* Claude | Codex | Antigravity: the picked agent shows its name, the others just their square. */
+.sw-agent {
+  grid-area: agent;
+  display: flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.sw-agent__opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 26px;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-agent__opt:hover {
+  background: var(--bg-hover);
+}
+
+.sw-agent__opt[aria-checked='false'] .agent-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition: filter var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+.sw-agent__opt[aria-checked='false']:hover .agent-icon {
+  filter: none;
+  opacity: 1;
+}
+
+/* The picked agent is framed in its own colour: Claude orange, Codex ocean blue, Antigravity a rainbow. */
+.sw-agent__opt[aria-checked='true'] {
+  padding: 0 var(--space-5) 0 var(--space-2);
+  border-color: var(--agent-color);
+  background: color-mix(in srgb, var(--agent-color) 16%, var(--bg-active));
+  color: var(--text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--agent-color) 28%, transparent);
+}
+
+.sw-agent__opt[data-agent='antigravity'][aria-checked='true'] {
+  border-color: transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--agent-color) 12%, var(--bg-active)), color-mix(in srgb, var(--agent-color) 12%, var(--bg-active))) padding-box,
+    linear-gradient(115deg, var(--rainbow-stops)) border-box;
+  box-shadow: -4px 0 12px rgb(255 95 109 / 0.18), 4px 0 12px rgb(56 189 248 / 0.18);
+}
+
+.sw-view .agent-icon--antigravity {
+  background: linear-gradient(135deg, rgb(255 95 109 / 0.2), rgb(255 225 86 / 0.16) 40%, rgb(74 222 128 / 0.16) 65%, rgb(56 189 248 / 0.2));
+}
+
+.sw-view .agent-icon--dot.agent-icon--antigravity {
+  background: linear-gradient(135deg, var(--rainbow-stops));
+}
+
+/* Narrow panes: keep identity and launch settings on separate lines. */
+.sw-step {
+  container-type: inline-size;
+}
+
+@container (max-width: 785px) {
+  .sw-members__head {
+    display: none;
+  }
+
+  .sw-member {
+    grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 28px;
+    grid-template-areas:
+      'role name name rolesel remove'
+      '. agent model account .'
+      '. preferences preferences preferences .';
+  }
+}
+
+@container (max-width: 455px) {
+  .sw-member {
+    grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 28px;
+    grid-template-areas:
+      'role name rolesel remove'
+      '. agent model .'
+      '. account account .'
+      '. preferences preferences .';
+  }
+
+  .sw-member__preferences label {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sw-member__preferences select {
+    flex: none;
+  }
+}
+
+.sw-add {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  height: 30px;
+  padding: 0 var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-add:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.sw-add:disabled {
+  opacity: 0.4;
+}
+
+.sw-problems {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-8);
+  border: 1px solid color-mix(in srgb, var(--st-waiting) 35%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--st-waiting) 8%, transparent);
+  color: var(--st-waiting);
+  font-size: var(--fs-sm);
+  animation: rise-in var(--dur) var(--ease-out) both;
+}
+
+.sw-launch__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.sw-summary {
+  display: flex;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.sw-summary strong {
+  color: var(--text);
+}
+
+.sw-summary__note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- past swarms ---------- */
+
+.sw-past {
+  width: min(100%, 860px);
+  margin: var(--space-8) auto 0;
+}
+
+.sw-past ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-past__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  text-align: left;
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.sw-past__row:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.sw-past__row--on {
+  border-color: var(--accent);
+}
+
+.sw-past__avatars {
+  display: flex;
+}
+
+.sw-past__avatars .agent-icon + .agent-icon {
+  margin-left: -4px;
+  box-shadow: 0 0 0 2px var(--bg-elev);
+}
+
+.sw-past__mission {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-past__meta {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+.sw-history {
+  position: relative;
+}
+
+.sw-history summary {
+  list-style: none;
+}
+
+.sw-history summary::-webkit-details-marker {
+  display: none;
+}
+
+.sw-history[open] summary {
+  border-color: var(--accent);
+}
+
+.sw-history .sw-past {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-menu);
+  width: 420px;
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+  transform-origin: top right;
+  animation: pop-in var(--dur) var(--ease-out) both;
+}
+
+/* ---------- switching between swarms of one workspace ---------- */
+
+.sw-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding: var(--space-5) var(--space-6) 0;
+  scrollbar-width: thin;
+}
+
+.sw-tab {
+  display: flex;
+  flex: 0 1 300px;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 180px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-align: left;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-tab:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.sw-tab--on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.sw-tab__dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.sw-tab__dot--running {
+  background: var(--st-working);
+}
+
+.sw-tab__mission {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-tab__meta {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- the room ---------- */
+
+.sw-room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+
+.sw-room__head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-5);
+}
+
+.sw-room__head::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--border);
+}
+
+.sw-room__titles {
+  min-width: 0;
+}
+
+/* A mission can be a paragraph; the header keeps two lines and the full text is in the tooltip. */
+.sw-room__mission {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sw-room__kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+.sw-room__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-3);
+}
+
+.sw-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 1px var(--space-4) 1px var(--space-3);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.sw-state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sw-state--running {
+  background: color-mix(in srgb, var(--st-working) 14%, transparent);
+  color: var(--st-working);
+}
+
+.sw-state--running::before {
+  animation: ripple-dot 1.8s var(--ease-out) infinite;
+}
+
+@keyframes ripple-dot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-working) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+.sw-state--stopped {
+  background: var(--bg-active);
+  color: var(--text-dim);
+}
+
+.sw-state--interrupted {
+  background: color-mix(in srgb, var(--st-waiting) 14%, transparent);
+  color: var(--st-waiting);
+}
+
+.sw-resume-note {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* Spending: what the team used, its budget, and the pause once the budget is reached. */
+.sw-spend {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+
+.sw-spend__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-dim);
+}
+
+.sw-spend__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sw-spend__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-spend__bar {
+  position: relative;
+  flex: 0 1 160px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-hover);
+}
+
+.sw-spend__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--dur) var(--ease);
+}
+
+.sw-spend--warn .sw-spend__bar > span { background: var(--st-waiting); }
+.sw-spend--paused .sw-spend__bar > span { background: var(--danger); }
+.sw-spend--paused { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.sw-spend--paused .sw-spend__label { color: var(--danger); }
+
+.sw-spend__note,
+.sw-spend__error {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-spend__error { color: var(--danger); }
+
+.sw-spend__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.sw-spend__edit label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-spend__edit .sw-input {
+  width: 120px;
+}
+
+/* Team: one card per member, stretched to fill the row; the status lives in its circle and in a hairline along the card's top. */
+.sw-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-mate {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--agent-color) 22%, var(--border));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--agent-color) 13%, var(--bg-elev)), var(--bg-elev) 62%);
+  text-align: left;
+  box-shadow: var(--shadow-card);
+  animation: rise-in 360ms var(--ease-out) both;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
+.sw-team li:nth-child(2) .sw-mate { animation-delay: 40ms; }
+.sw-team li:nth-child(3) .sw-mate { animation-delay: 80ms; }
+.sw-team li:nth-child(4) .sw-mate { animation-delay: 120ms; }
+.sw-team li:nth-child(n + 5) .sw-mate { animation-delay: 160ms; }
+
+.sw-mate::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--st-starting);
+  transition: background-color var(--dur-slow) var(--ease);
+}
+
+.sw-mate--working::before { background: var(--st-working); }
+.sw-mate--idle::before { background: var(--st-idle); }
+.sw-mate--approval::before { background: var(--st-waiting); }
+.sw-mate--left::before { background: var(--border-strong); }
+
+.sw-mate > :not(.sw-mate__top) {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.sw-mate .sw-member-status {
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.sw-mate .sw-member-current {
+  flex-basis: 100%;
+}
+
+.sw-mate:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--agent-color) 60%, var(--border));
+  box-shadow: var(--shadow-raise), 0 8px 26px color-mix(in srgb, var(--agent-color) 22%, transparent);
+  transform: translateY(-2px);
+}
+
+/* Antigravity cards wash in the rainbow, and wear it as a frame on hover. */
+.sw-mate[data-agent='antigravity'] {
+  background: linear-gradient(155deg, rgb(255 95 109 / 0.1), rgb(255 225 86 / 0.06) 25%, rgb(74 222 128 / 0.06) 45%, var(--bg-elev) 68%);
+}
+
+.sw-mate[data-agent='antigravity']:hover:not(:disabled) {
+  border-color: transparent;
+  background:
+    linear-gradient(155deg, color-mix(in srgb, #ff5f6d 10%, var(--bg-elev)), var(--bg-elev) 68%) padding-box,
+    linear-gradient(115deg, var(--rainbow-stops)) border-box;
+}
+
+.sw-mate:disabled {
+  opacity: 0.55;
+}
+
+.sw-mate__top {
+  display: flex;
+  grid-row: 1 / span 3;
+  align-self: start;
+  padding-top: 2px;
+}
+
+.sw-mate__id {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sw-mate__name {
+  font-weight: 600;
+}
+
+.sw-mate__role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.sw-mate__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+.sw-chat,
+.sw-board {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-card);
+}
+
+
+.sw-chat {
+  container-type: inline-size;
+}
+
+/* Threads: a chat-app list on the left, the open thread on the right. */
+.sw-chatroom {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sw-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-3);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.sw-group {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-group:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.sw-group--on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  color: var(--text);
+}
+
+.sw-group__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sw-group__top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sw-group__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-group__time {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-group__preview {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-group--unread .sw-group__title,
+.sw-group--unread .sw-group__preview {
+  color: var(--text);
+}
+
+.sw-group__badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.sw-group__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-hover);
+  color: var(--text-dim);
+}
+
+.sw-group__glyph--user {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.sw-group__pair {
+  min-width: 26px;
+}
+
+.sw-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sw-thread__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.sw-thread__titles {
+  min-width: 0;
+}
+
+.sw-thread__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.sw-thread__sub {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-convo-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Shown while the reader is scrolled up and new messages arrived below. */
+.sw-fresh {
+  position: absolute;
+  bottom: var(--space-5);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 28px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  box-shadow: var(--shadow-pop);
+  transform: translateX(-50%);
+  animation: pop-in var(--dur) var(--ease-out) both;
+}
+
+/* Follow-up messages keep their own time, small, at the end of the bubble. */
+.sw-msg__stamp {
+  float: right;
+  margin: 6px 0 0 var(--space-5);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-to__hint {
+  align-self: center;
+  margin-left: var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+/* A narrow chat puts the threads in a row above the open one. */
+@container (max-width: 680px) {
+  .sw-chatroom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sw-groups {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sw-group {
+    flex: 0 0 200px;
+  }
+}
+
+/* Conversation */
+.sw-convo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.sw-convo--empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.sw-convo--empty p {
+  max-width: 40ch;
+  margin: 0;
+}
+
+/* Team messages use the whole width of the thread; the user's own sit on the right. */
+.sw-msg {
+  margin-top: var(--space-4);
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+}
+
+.sw-msg--grouped {
+  margin-top: 0;
+}
+
+.sw-msg__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.sw-avatar-user {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Sender and recipient: each a pill in that member's colour, with its role. */
+.sw-person {
+  --person-color: var(--text-dim);
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: 1px var(--space-4);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--person-color) 11%, transparent);
+  color: var(--person-color);
+  white-space: nowrap;
+}
+
+.sw-person__name {
+  font-weight: 600;
+}
+
+.sw-person__role {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+.sw-person--all {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+}
+
+.sw-msg__arrow {
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+/* Informed-only (cc) messages: they did not wake the recipient. */
+.sw-msg__cc {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sw-thread__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sw-pair__sep {
+  color: var(--text-faint);
+}
+
+.sw-msg__time {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A member's message carries a spine in its agent's colour. */
+.sw-msg__text {
+  margin: 0 0 0 30px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid color-mix(in srgb, var(--agent-color, var(--border-strong)) 65%, transparent);
+  border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
+  background: color-mix(in srgb, var(--agent-color, var(--bg)) 5%, var(--bg));
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sw-msg--grouped .sw-msg__text {
+  border-radius: var(--radius-lg);
+}
+
+.sw-msg--all .sw-msg__text {
+  border-top-style: dashed;
+  border-right-style: dashed;
+  border-bottom-style: dashed;
+}
+
+/* A report to you is the moment the swarm wants your attention. */
+.sw-msg--report .sw-msg__text {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  box-shadow: var(--glow-accent);
+}
+
+/* A report keeps its sender's spine. */
+.sw-msg--report .sw-msg__text {
+  border-left-color: color-mix(in srgb, var(--agent-color, var(--accent)) 75%, transparent);
+}
+
+.sw-msg--mine {
+  align-self: flex-end;
+  max-width: min(80%, 720px);
+}
+
+/* Your own messages sit on the right but still read "You → Lead" from left to right. */
+.sw-msg--mine .sw-msg__head {
+  justify-content: flex-end;
+}
+
+.sw-msg--mine .sw-msg__time {
+  order: -1;
+  margin: 0 auto 0 0;
+  padding: 0 var(--space-4) 0 0;
+}
+
+.sw-msg--mine .sw-msg__text {
+  margin: 0 30px 0 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg) 4px var(--radius-lg) var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+}
+
+.sw-msg__queued {
+  display: inline-block;
+  margin: var(--space-2) 0 0 30px;
+  color: var(--st-waiting);
+  font-size: var(--fs-xs);
+}
+
+.sw-msg__status {
+  display: block;
+  margin: var(--space-2) 30px 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+.sw-msg__status--queued { color: var(--st-waiting); }
+.sw-msg__status--processing,
+.sw-msg__status--answered { color: var(--st-working); }
+
+/* Composer */
+.sw-composer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.sw-composer--off {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.sw-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sw-to__opt {
+  height: 24px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sw-to__opt:hover {
+  color: var(--text);
+}
+
+.sw-to__opt[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.sw-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.sw-composer__text {
+  flex: 1;
+  min-height: 40px;
+  max-height: 220px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  line-height: 1.45;
+  resize: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.sw-composer__send {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
+/* Board */
+.sw-board__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.sw-board__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-5) var(--space-6);
+  overflow-y: auto;
+}
+
+.sw-board__body .markdown__heading {
+  margin-top: var(--space-5);
+  color: var(--text);
+}
+
+.sw-board__body .markdown__heading:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 1100px) {
+  .sw-flow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* @mention and / popup: above the composer, scrolls, fits the narrow board */
+.sw-pop {
+  position: absolute;
+  right: var(--space-6);
+  bottom: calc(100% - 4px);
+  left: var(--space-6);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.5);
+}
+
+.sw-pop__head {
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sw-pop__opt,
+.sw-pop__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-5);
+  cursor: pointer;
+}
+
+.sw-pop__row { cursor: default; }
+
+.sw-pop__opt--on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.sw-pop__opt--dim .sw-pop__name { opacity: 0.6; }
+
+.sw-pop__name {
+  flex: none;
+  font-weight: 600;
+}
+
+.sw-pop__desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-pop__desc--text { color: var(--text); font-size: var(--fs-sm); }
+
+.sw-pop__warn { color: var(--st-waiting); }
+
+.sw-pop__badges {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sw-pop__tag {
+  flex: none;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.sw-pop__note {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-pop__note--err { color: var(--st-error, #dc8a8a); }
+
+.sw-pop__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: auto;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+.sw-pop__link,
+.sw-pop__icon,
+.sw-msg__act {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.sw-pop__link:hover,
+.sw-pop__icon:hover,
+.sw-msg__act:hover { text-decoration: underline; }
+
+.sw-pop__icon { padding: var(--space-2); color: var(--text-dim); }
+.sw-pop__icon:hover { color: var(--text); text-decoration: none; }
+
+.sw-pop__input,
+.sw-msg__name {
+  min-width: 0;
+  padding: 1px var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: var(--fs-xs);
+}
+
+.sw-pop__input[aria-invalid='true'],
+.sw-msg__name[aria-invalid='true'] { border-color: #dc8a8a; }
+
+/* The chosen skill, shown over the input */
+.sw-cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-xs);
+}
+
+.sw-cmd__chip {
+  padding: 1px var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sw-cmd__warn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--st-waiting);
+}
+
+/* Hover actions on your own messages */
+.sw-msg__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-5);
+  margin: var(--space-2) 30px 0 0;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.sw-msg:hover .sw-msg__actions,
+.sw-msg__actions:focus-within { opacity: 1; }
+
+.sw-msg__act { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-dim); }
+.sw-msg__act:hover { color: var(--accent); text-decoration: none; }
+
+.sw-msg__save { display: inline-flex; align-items: center; gap: var(--space-3); }
+.sw-msg__note { color: var(--text-dim); font-size: var(--fs-xs); }
+
+/* Optional budget on the launch form, between the team summary and Launch. */
+.sw-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.sw-budget__field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sw-budget .sw-input {
+  width: 96px;
+}
+
+@container (max-width: 320px) {
+  .sw-member {
+    grid-template-areas:
+      'role name name remove'
+      'rolesel rolesel rolesel rolesel'
+      'agent agent agent agent'
+      'model model model model'
+      'account account account account'
+      'preferences preferences preferences preferences';
+  }
+}
+
+.sw-quality { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.sw-quality p { margin: 5px 0; }
+.sw-quality summary { cursor: pointer; }
+
+.sw-delivery {
+  margin: 5px 0 0 30px;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.sw-msg--mine .sw-delivery { margin: 5px 30px 0 0; text-align: right; }
+.sw-delivery summary { cursor: pointer; padding: 4px 0; }
+.sw-delivery summary:hover { text-decoration: underline; }
+.sw-delivery :is(summary, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.sw-delivery .sw-recipient, .sw-recipient:has(.sw-check) {
+  text-align: left;
+  padding: 6px 10px;
+  border-left: 2px solid currentColor;
+  margin-top: 4px;
+  background: var(--bg);
+}
+.sw-recipient strong { color: var(--text); }
+.sw-recipient[data-state="answered"], .sw-recipient[data-state="working"] { color: var(--st-working); }
+.sw-recipient[data-state="queued"] { color: var(--st-waiting); }
+.sw-recipient:has(.sw-check):not([data-mission-included]), .sw-delivery__check { color: var(--danger); }
+.sw-recipient__reason { margin-top: 3px; color: var(--text-dim); }
+.sw-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; color: var(--text); }
+.sw-check [role] { flex-basis: 100%; }
+.sw-check .btn { font-size: var(--fs-xs); padding: 4px 7px; }

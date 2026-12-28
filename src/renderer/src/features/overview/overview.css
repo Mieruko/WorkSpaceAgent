@@ -1,0 +1,111 @@
+.ov-page, .ov-inner, .ov-pop { display: flex; flex-direction: column; min-height: 0; }
+.ov-page { flex: 1; container-type: inline-size; }
+.ov-inner { width: min(100%, 1000px); margin: 0 auto; padding: 24px 24px 12px; flex: 1; }
+.ov-pop {
+  position: fixed;
+  z-index: 100;
+  top: calc(var(--topbar-h) + 6px);
+  right: 12px;
+  width: min(434px, calc(100vw - 24px));
+  max-height: min(560px, calc(100vh - var(--topbar-h) - 32px));
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raise), 0 16px 48px #000a;
+  -webkit-app-region: no-drag;
+  padding: 12px;
+}
+.ov-pop header, .ov-inner header, .ov-group h3, .ov-go span, .ov-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ov-pop header, .ov-inner header { justify-content: space-between; }
+.ov-pop h2, .ov-inner h1, .ov-group h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.ov-inner h1 { font: 600 var(--fs-2xl) var(--font-display); }
+.ov-inner h1 span, .ov-go span { color: var(--accent); }
+.ov-summary { flex-wrap: wrap; color: var(--text-dim); gap: 4px 18px; margin: 8px 0 16px; }
+.ov-summary b { color: var(--text); font-weight: 600; }
+.ov-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.ov-filters input, .ov-filters select {
+  height: 34px;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0 9px;
+  background: var(--bg-elev);
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.ov-filters input { flex: 2 1 180px; }
+.ov-filters select { flex: 1 1 120px; }
+.ov-scroll { overflow: auto; padding: 3px; margin: 0 -3px; scrollbar-gutter: stable; }
+.ov-page .ov-scroll { flex: 1; }
+.ov-pop p, .ov-page p { color: var(--text-dim); margin: 14px 0; overflow-wrap: anywhere; }
+.ov-pop [role=alert], .ov-page [role=alert] { color: var(--danger); }
+.ov-group { margin-top: 14px; }
+.ov-group h3 { font-size: var(--fs-md); margin-bottom: 7px; }
+.ov-group h3 span, .ov-go time { font-weight: 400; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ov-decide h3 { color: var(--st-waiting); }
+.ov-problem h3 { color: var(--danger); }
+.ov-done h3 { color: var(--st-working); }
+.ov-active h3 { color: var(--st-idle); }
+.ov-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elev);
+  text-align: left;
+  line-height: 1.45;
+  scroll-margin: 4px;
+}
+button.ov-row:hover, .ov-row:focus-visible { background: var(--bg-hover); }
+.ov-page :focus-visible, .ov-pop :focus-visible:not(.btn--primary), .fleet:focus-visible, .kb-card:focus, .ac-row:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ov-copy { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ov-reason, .ov-meta span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ov-meta { display: flex; }
+.ov-meta span { min-width: 0; }
+.ov-meta span + span { flex-shrink: 0; max-width: 60%; }
+.ov-meta span + span::before { content: '·'; margin: 0 5px; }
+/* Long titles often differ only at the end, so they get a second line; keyboard focus shows everything. */
+.ov-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+div.ov-row .ov-copy strong, .ov-row:focus-visible .ov-copy strong { display: block; }
+.ov-row:is(div, :focus-visible) .ov-meta { flex-wrap: wrap; }
+.ov-row:is(div, :focus-visible) .ov-copy span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ov-meta, .ov-reason, .ov-go { color: var(--text-dim); font-size: var(--fs-sm); }
+.ov-go { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; flex-shrink: 0; }
+.ov-go span { gap: 3px; }
+.ov-pop .ov-row { padding: 5px 4px; }
+@container (max-width: 680px) {
+  .ov-inner { padding: 12px; }
+  .ov-summary { margin: 5px 0 10px; font-size: var(--fs-sm); }
+}
+@container (max-width: 385px) {
+  .ov-row { align-items: stretch; flex-direction: column; gap: 4px; }
+  .ov-go { flex-direction: row-reverse; justify-content: space-between; }
+  .ov-filters input { flex-basis: 100%; }
+  .ov-filters select { flex-basis: 80px; }
+}
+@media (max-height: 640px) {
+  .ov-pop .ov-group { margin-top: 8px; }
+  .ov-pop .ov-row { padding: 4px; }
+}
+@media (max-width: 1040px) { .fleet__bars { display: none; } }
+.ov-row[data-event^="mission:"] .ov-reason,
+.ov-row[data-event^="save:"] .ov-reason { white-space: normal; overflow-wrap: anywhere; }

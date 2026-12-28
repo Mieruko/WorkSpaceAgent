@@ -1,0 +1,92 @@
+{
+  "name": "workspace-agent",
+  "version": "0.1.4",
+  "description": "Run coding CLIs side by side, schedule routines and review tasks in a desktop workspace.",
+  "homepage": "https://github.com/Mieruko/WorkSpaceAgent#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mieruko/WorkSpaceAgent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Mieruko/WorkSpaceAgent/issues"
+  },
+  "main": "./out/main/index.js",
+  "author": "Mieruko",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "tsx --tsconfig tsconfig.node.json --test \"src/main/**/*.test.ts\" \"src/shared/**/*.test.ts\" && tsx --tsconfig tsconfig.web.json --test \"src/renderer/**/*.test.ts\"",
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:win": "npm run dist -- --win",
+    "dist:mac": "npm run dist -- --mac",
+    "dist:linux": "npm run dist -- --linux",
+    "test:ui": "npm run build && node scripts/ui-all.cjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.285",
+    "@lydell/node-pty": "1.1.0",
+    "@xterm/addon-fit": "0.10.0",
+    "@xterm/addon-web-links": "0.11.0",
+    "@xterm/headless": "5.5.0",
+    "@xterm/xterm": "5.5.0",
+    "lucide-react": "1.49.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "smol-toml": "1.9.1",
+    "zustand": "5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.9.0",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "electron-vite": "2.3.0",
+    "tsx": "4.22.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  },
+  "build": {
+    "appId": "com.workspaceagent.app",
+    "productName": "WorkSpaceAgent",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*"
+    ],
+    "asarUnpack": [
+      "**/node_modules/@lydell/node-pty*/**",
+      "**/node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+    ],
+    "afterPack": "./build/platform-after-pack.cjs",
+    "icon": "build/icon.png",
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+.sw-member-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--fs-xs);
+}
+
+.sw-member-activity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  color: var(--text-dim);
+}
+
+.sw-member-activity::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sw-member-activity--working { color: var(--st-working); }
+.sw-member-activity--idle { color: var(--st-idle); }
+.sw-member-activity--approval { color: var(--st-waiting); }
+.sw-member-activity--interrupted { color: var(--st-waiting); }
+
+.sw-member-pending {
+  flex-shrink: 0;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.sw-member-current {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sw-member-warning {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--st-waiting);
+}
+
+/* Conversation size, estimated cost and Codex plan use: numbers, so they line up across cards. */
+.sw-member-usage {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-member-usage > span + span::before {
+  content: '·';
+  margin-right: var(--space-2);
+}
+
+.sw-member-usage__warn {
+  color: var(--st-waiting);
+  font-weight: 600;
+}
+
+.sw-member-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+[data-delivery-signal] > svg { flex-shrink: 0; }
+.sw-member-signal:is([data-delivery-signal="waiting"], [data-delivery-signal="limit"]), .sw-task-status:is([data-delivery-signal="waiting"], [data-delivery-signal="limit"]) { color: var(--st-waiting); }
+.sw-member-signal[data-delivery-signal="check"], .sw-task-status[data-delivery-signal="check"] { color: var(--danger); }
+.sw-member-signal[data-delivery-signal="approval"], .sw-task-status[data-delivery-signal="approval"] { color: var(--accent); }
+.sw-member-signal[data-delivery-signal="draft"], .sw-task-status[data-delivery-signal="draft"] { color: var(--st-idle); }
+.sw-member-signal[data-delivery-signal="sent"], .sw-task-status[data-delivery-signal="sent"] { color: var(--text-dim); }

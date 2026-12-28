@@ -1,0 +1,72 @@
+name: Native desktop builds
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.target }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: win
+            arch: x64
+            runner: windows-2025
+            executable: dist/win-unpacked/WorkSpaceAgent.exe
+            installer: dist/*.exe
+          - target: mac
+            arch: arm64
+            runner: macos-15
+            executable: dist/mac-arm64/WorkSpaceAgent.app/Contents/MacOS/WorkSpaceAgent
+            installer: dist/*.dmg
+          - target: mac
+            arch: x64
+            runner: macos-15-intel
+            executable: dist/mac/WorkSpaceAgent.app/Contents/MacOS/WorkSpaceAgent
+            installer: dist/*.dmg
+          - target: linux
+            arch: x64
+            runner: ubuntu-22.04
+            executable: dist/linux-unpacked/workspace-agent
+            installer: dist/*.AppImage
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=optional
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build installer for the runner
+        run: npm run dist:${{ matrix.target }} -- --${{ matrix.arch }}
+      - name: Smoke test Windows or macOS app
+        if: runner.os != 'Linux'
+        run: node scripts/platform-smoke.mjs '${{ matrix.executable }}'
+      - name: Smoke test Linux app under Xvfb
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum node scripts/platform-smoke.mjs '${{ matrix.executable }}'
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: WorkSpaceAgent-${{ matrix.target }}-${{ matrix.arch }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
