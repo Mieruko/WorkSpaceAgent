@@ -9,18 +9,18 @@ WorkSpaceAgent giúp bạn dùng Claude Code, Codex và các trợ lý lập tr�
 
 **[Đọc hướng dẫn sử dụng](docs/guide.vi.md)** · [English](README.md)
 
-<a href="https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4">
+<a href="https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/code-grid.png">
     <img src="./docs/images/intro.webp" alt="Video 46 giây giới thiệu lưới terminal, Swarm, duyệt thay đổi, Memory và Quota của WorkSpaceAgent. Bấm để tải bản có âm thanh." width="960">
   </picture>
 </a>
 
-[Tải video giới thiệu có âm thanh](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4) · 46 giây · MP4 1080p
+[Tải video giới thiệu có âm thanh](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4) · 46 giây · MP4 1080p
 
 ## Bắt đầu
 
-**[Tải WorkSpaceAgent 0.1.5 cho Windows x64](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.5/WorkSpaceAgent-0.1.5-win-x64.exe)** · [Điểm mới](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5) · [SHA-256](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.5/SHA256SUMS.txt)
+**[Tải WorkSpaceAgent 0.1.5 cho Windows x64](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/WorkSpaceAgent-0.1.5-win-x64.exe)** · [Điểm mới](https://github.com/Mieruko/WorkSpaceAgent/releases/tag/v0.1.5) · [SHA-256](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/SHA256SUMS.txt)
 
 Bộ cài và ứng dụng **chưa ký số**. Hãy đối chiếu SHA-256 với mã trên trang phát hành, lưu công việc và đóng WorkSpaceAgent trước khi cập nhật.
 

@@ -6,13 +6,13 @@ Run coding assistants side by side on your desktop. Give one agent a task in a s
 
 ![WorkSpaceAgent Code view with five terminal panes, a workspace tree and a shared prompt bar](images/code-grid.png)
 
-*Demo workspace with simulated terminal output. [Watch the 46-second introduction](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4).*
+*Demo workspace with simulated terminal output. [Watch the 46-second introduction](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4).*
 
 ## Which version should I use?
 
 | What you want | Where to start |
 | --- | --- |
-| Windows x64 installer | Download [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5). The app and installer are unsigned. Verify the SHA-256 on the release page before installing. |
+| Windows x64 installer | Download [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent/releases/tag/v0.1.5). The app and installer are unsigned. Verify the SHA-256 on the release page before installing. |
 | A local build on Windows, macOS or Linux | Follow the steps below to run the app from source. |
 | A first look without a model account | Open a folder in **Code** and launch **Shell**. |
 

@@ -9,18 +9,18 @@ WorkSpaceAgent brings Claude Code, Codex and other coding tools into one desktop
 
 **[Read the guide](docs/guide.md)** · [Tiếng Việt](README.vi.md)
 
-<a href="https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4">
+<a href="https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/code-grid.png">
     <img src="./docs/images/intro.webp" alt="WorkSpaceAgent demo showing the terminal grid, Swarm, code review, Memory and Quota. Click to download the video with audio." width="960">
   </picture>
 </a>
 
-[Download the introduction with sound](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4) · 46 seconds · 1080p MP4
+[Download the introduction with sound](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4) · 46 seconds · 1080p MP4
 
 ## Get started
 
-**[Download WorkSpaceAgent 0.1.5 for Windows x64](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.5/WorkSpaceAgent-0.1.5-win-x64.exe)** · [Release notes](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5) · [SHA-256](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.5/SHA256SUMS.txt)
+**[Download WorkSpaceAgent 0.1.5 for Windows x64](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/WorkSpaceAgent-0.1.5-win-x64.exe)** · [Release notes](https://github.com/Mieruko/WorkSpaceAgent/releases/tag/v0.1.5) · [SHA-256](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/SHA256SUMS.txt)
 
 The installer and app are **unsigned**. Compare the SHA-256 with the release notes, save your work and close WorkSpaceAgent before updating.
 

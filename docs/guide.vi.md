@@ -6,13 +6,13 @@ WorkSpaceAgent là ứng dụng máy tính giúp bạn làm việc với nhiều
 
 ![Màn hình Code với năm ô terminal, cây dự án và thanh gửi lệnh chung](images/code-grid.png)
 
-*Dự án minh họa sử dụng nội dung terminal giả lập. [Xem video giới thiệu 46 giây](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/download/v0.1.0/workspaceagent_3d_46s.mp4).*
+*Dự án minh họa sử dụng nội dung terminal giả lập. [Xem video giới thiệu 46 giây](https://github.com/Mieruko/WorkSpaceAgent/releases/download/v0.1.5/workspaceagent_3d_46s.mp4).*
 
 ## Chọn phiên bản
 
 | Bạn muốn | Cách bắt đầu |
 | --- | --- |
-| Tải bộ cài Windows x64 | Tải [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent-Releases/releases/tag/v0.1.5). Bộ cài và ứng dụng chưa ký số. Hãy đối chiếu SHA-256 trên trang phát hành trước khi cài. |
+| Tải bộ cài Windows x64 | Tải [WorkSpaceAgent 0.1.5](https://github.com/Mieruko/WorkSpaceAgent/releases/tag/v0.1.5). Bộ cài và ứng dụng chưa ký số. Hãy đối chiếu SHA-256 trên trang phát hành trước khi cài. |
 | Chạy từ mã nguồn trên Windows, macOS hoặc Linux | Làm theo hướng dẫn bên dưới. |
 | Thử giao diện khi chưa có tài khoản AI | Mở một thư mục trong **Code** và chọn **Shell**. |
 
