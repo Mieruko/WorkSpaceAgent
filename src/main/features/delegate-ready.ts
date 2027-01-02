@@ -73,9 +73,9 @@ export function inputUnsent(screen: string, text: string): boolean {
 
 const MARKER = { codex: '›', claude: '❯', antigravity: '>' }
 const DIVIDER = /^─{10,}$/
-/** Claude draws its own rules from the first column and indents every further line of a draft, so a rule typed into one differs. */
-const isRule = (agent: ModelAgent, line = ''): boolean => DIVIDER.test(agent === 'claude' ? line.trimEnd() : line.trim())
-const CODEX_MODEL = /^gpt-[\w.-]+ (?:none|minimal|low|medium|high|xhigh|max)(?: fast)? · (?:[a-z]:\S|\\\\|\/|~(?:[\\/]|$)|\.{1,2}[\\/])/i
+/** Claude and Codex draw their own rules from the first column and indent every further line of a draft, so a rule typed into one differs. */
+const isRule = (agent: ModelAgent, line = ''): boolean => DIVIDER.test(agent === 'antigravity' ? line.trim() : line.trimEnd())
+const CODEX_MODEL = /^gpt-[\w.-]+(?: [a-z]+)? (?:none|minimal|low|medium|high|xhigh|max)(?: fast)? · (?:[a-z]:\S|\\\\|\/|~(?:[\\/]|$)|\.{1,2}[\\/])/i
 const SHORTCUTS = /^(?:← for agents(?: · )?)?\? for shortcuts(?:\s{2,}.*| · .*)?$|^← for agents$/i
 const CODEX_STATUS = /^(?:(?:\d+% context left|⚠ \d+ warnings?)(?: · .*)?|⚠ (?:5h|weekly) limit: (?:100|\d?\d)% left)$/i
 
@@ -88,6 +88,11 @@ function composerEnd(agent: ModelAgent, lines: string[], start: number, dim?: Di
     for (let i = lines.length - 1; i > start; i--) {
       if (isRule(agent, lines[i])) return i
     }
+  }
+  if (agent === 'codex') {
+    // Since 0.180 the input stands between two rules. Whatever is below the second one is the footer of that version.
+    const rule = lines.findIndex((line, i) => i > start && isRule(agent, line))
+    if (rule >= 0) return rule
   }
   let end = lines.length
   while (end > start + 1) {
@@ -252,28 +257,47 @@ export function composerState(agent: AgentKind, screen: string): ComposerState {
   return isModelAgent(agent) ? readComposer(agent, screen.split(/\r?\n/)) : { kind: 'unknown' }
 }
 
+/**
+ * Whether a row that xterm marks as wrapped is a row of its own. ConPTY does not end a full-width row, so what the CLI
+ * draws below a rule, or below a row that it padded with spaces, looks like the rest of that row.
+ */
+function ownRow(agent: ModelAgent, above: string, row: string): boolean {
+  if (agent === 'claude') return DIVIDER.test(above)
+  return agent === 'codex' && (isRule(agent, above) || isRule(agent, row) || (/\s$/.test(above) && /^(?: {2}|\s*$)/.test(row)))
+}
+
 /** Join soft wraps before parsing so a long or wide character draft can be compared in full. */
 export function terminalComposer(agent: ModelAgent, screen: Terminal): ComposerState {
   const buffer = screen.buffer.active
-  const read = (from: number, to: number): { lines: string[]; rows: number[] } => {
+  const edge = screen.cols - 1
+  const read = (from: number, to: number): { lines: string[]; rows: number[]; scrolled: number } => {
     const lines: string[] = []
     const rows: number[] = []
+    let scrolled = -1
+    let arrowAbove = false
     for (let y = from; y < to; y++) {
       const line = buffer.getLine(y)
-      const text = line?.translateToString(true) ?? ''
-      // ConPTY can wrap the prompt and the footer straight off a full-width Claude rule.
-      // Preserve those boundaries while joining genuine continuations of a draft.
-      if (line?.isWrapped && lines.length && !(agent === 'claude' && DIVIDER.test(lines[lines.length - 1]))) {
+      const last = agent === 'codex' ? line?.getCell(edge) : undefined
+      // Codex keeps the last column free and puts a faint arrow there when more of the input is out of sight.
+      const arrow = !!last?.isDim() && /^[↑↓]$/.test(last.getChars())
+      const text = (arrow ? line?.translateToString(true, 0, edge).trimEnd() : line?.translateToString(true)) ?? ''
+      const above = lines.at(-1)
+      // Preserve the CLI's own rows while joining genuine continuations of a draft.
+      if (line?.isWrapped && above !== undefined && !arrowAbove && !ownRow(agent, above, text)) {
         lines[lines.length - 1] += text
       } else {
+        // The padding of a row is no part of the draft.
+        if (agent === 'codex' && above && buffer.getLine(y - 1)?.getCell(edge)?.getChars() === ' ') lines[lines.length - 1] = above.trimEnd()
         rows.push(y)
         lines.push(text)
       }
+      arrowAbove = arrow
+      if (arrow) scrolled = lines.length - 1
     }
-    return { lines, rows }
+    return { lines, rows, scrolled }
   }
-  const { lines, rows } = read(buffer.baseY, buffer.length)
-  return readComposer(agent, lines, (start, end, skipMarker) => {
+  const { lines, rows, scrolled } = read(buffer.baseY, buffer.length)
+  const input = readComposer(agent, lines, (start, end, skipMarker) => {
     for (let y = rows[start]; y < (rows[end] ?? buffer.length); y++) {
       const line = buffer.getLine(y)
       if (!line) continue
@@ -285,6 +309,9 @@ export function terminalComposer(agent: ModelAgent, screen: Terminal): ComposerS
     }
     return true
   }, () => read(0, buffer.baseY).lines)
+  // Only blank rows of a longer draft are in sight.
+  if (input.kind === 'empty' && scrolled >= 0 && lines.slice(scrolled + 1).every(line => !line.startsWith(MARKER[agent]))) return { kind: 'unknown' }
+  return input
 }
 
 export const isPasteLabel = (text = ''): boolean => PASTE_LABEL.test(text)

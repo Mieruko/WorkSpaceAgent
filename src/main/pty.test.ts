@@ -3457,3 +3457,124 @@ for (const marker of ['  ', '› ']) {
     assert.ok(!pane.statuses.some(([status]) => status === 'waiting'))
   })
 }
+
+// Codex 0.180.0 on Windows: the input between two rules, each row as wide as the pane and without a line break.
+const codexFaint = '\x1b[2mAsk Codex to do anything\x1b[m'
+function codexBox(rows: string[], cols = 64, height = 9): string {
+  const shown = rows.slice(-height)
+  if (rows.length > height) shown[0] = shown[0].padEnd(cols - 3) + '\x1b[2m↑\x1b[m'
+  const pad = (row: string): string => row + ' '.repeat(Math.max(0, cols - stripAnsi(row).length))
+  return '  Local  ctrl+x b cycle\r\n' + '─'.repeat(cols) + shown.map((row, i) => pad((i ? '  ' : '› ') + row)).join('') +
+    '─'.repeat(cols) + pad('  GPT-6.3 Astra max fast · D:\\proj') + '  ← for agents' + '⚠ 2 warnings · f2 to view'.padStart(cols - 14)
+}
+const wrapRows = (text: string, width: number): string[] => text.split('\n').flatMap(line => {
+  const rows = ['']
+  for (const word of line.split(' ')) {
+    if (rows.at(-1) && (rows.at(-1) + ' ' + word).length > width) rows.push(word)
+    else rows[rows.length - 1] += (rows.at(-1) ? ' ' : '') + word
+  }
+  return rows
+})
+const pasted = (data: string): string | undefined => /^\x1b\[200~([\s\S]*)\x1b\[201~$/.exec(data)?.[1]
+
+test('a Codex 0.180 worker takes a message of the swarm that is higher than its input, once', async t => {
+  const pane = promptPane(t, undefined, { cols: 64, rows: 22 })
+  const { manager } = pane
+  const hub = new SwarmHub({
+    status: id => id === 'p' ? manager.status(id) : 'working', screen: id => manager.screenLines(id)?.join('\n') ?? '',
+    composer: id => manager.composer(id), sendPrompt: (...args) => manager.sendPrompt(...args),
+    write: () => undefined, restart: () => false, lastOutputAt: () => 0,
+    emit: () => undefined, save: () => undefined, notify: () => undefined
+  })
+  manager.addStatusListener((id, status) => hub.onStatus(id, status))
+  const swarm = hub.start({ workspaceId: 'w', root: '.', mission: 'check the startup path', members: [
+    { paneId: 'lead', name: 'Lead', agent: 'claude', role: 'coordinator' },
+    { paneId: 'p', name: 'Atlas', agent: 'codex', role: 'builder' }
+  ] })
+  t.after(() => hub.stop(swarm.id))
+  pane.onWrite(data => {
+    const text = pasted(data)
+    if (text !== undefined) pane.output(codexBox(wrapRows(text, 61)))
+    if (data === '\r') pane.output(codexBox([codexFaint]))
+  })
+  pane.output(codexBox([codexFaint]))
+  await pane.advance(2000)
+  pane.settle()
+  hub.send(swarm.id, 'user', 'Atlas', 'Read the parser.\n\n' + 'This task has a few lines of details. '.repeat(18))
+  for (let i = 0; i < 30; i++) {
+    await pane.advance(500)
+    pane.settle()
+    hub.pump()
+  }
+  const worker = hub.memberStates().find(member => member.name === 'Atlas')!
+  assert.equal(pane.writes.length, 2)
+  assert.match(pane.writes[0], /Read the parser/)
+  assert.equal(pane.writes[1], '\r')
+  assert.equal(worker.pending, 0)
+})
+
+test('an interrupted turn of Codex 0.180 is continued', async t => {
+  const pane = taskPane(t)
+  pane.output(codexBox([codexFaint], 80))
+  pane.onWrite(data => { if (pasted(data)) pane.output(codexBox(['continue'], 80)) })
+  await pane.advance(100)
+  const receipt = pane.manager.continueIdle('p', 'A')
+  await pane.advance(3000)
+  assert.equal(await receipt, true)
+  assert.deepEqual(pane.writes, ['\x1b[200~continue\x1b[201~', '\r'])
+})
+
+const mouseMove = (i: number): string => '\x1b[<35;' + (5 + i % 30) + ';7M'
+
+test('a mouse that moves or scrolls over a pane is no key: the prompt still gets its Enter', async t => {
+  const pane = promptPane(t)
+  const r = receipts()
+  pane.output(codexBox([codexFaint], 80))
+  await pane.advance(1000)
+  pane.onWrite(data => {
+    if (pasted(data)) pane.output(codexBox(['Fix the parser'], 80))
+    if (data === '\r') pane.output(codexBox([codexFaint], 80))
+  })
+  const version = pane.manager.inputVersion('p')
+  for (let i = 0; i < 20; i++) { pane.manager.write('p', i % 5 ? mouseMove(i) : '\x1b[<65;9;7M'); await pane.advance(50) }
+  assert.equal(pane.manager.inputVersion('p'), version)
+  pane.manager.sendPrompt('p', 'Fix the parser', r.record, guarded)
+  for (let i = 0; i < 100; i++) { pane.manager.write('p', mouseMove(i)); await pane.advance(50) }
+  assert.deepEqual(pane.writes.filter(data => !data.startsWith('\x1b[<')), ['\x1b[200~Fix the parser\x1b[201~', '\r'])
+  assert.deepEqual(r.outcomes, [[true, 'entered']])
+})
+
+test('a click during the paste still holds the Enter, as it can choose from a menu', async t => {
+  const pane = promptPane(t)
+  const r = receipts()
+  pane.output(codexBox([codexFaint], 80))
+  await pane.advance(1000)
+  pane.onWrite(data => { if (pasted(data)) pane.output(codexBox(['Fix the parser'], 80)) })
+  pane.manager.sendPrompt('p', 'Fix the parser', r.record, guarded)
+  await pane.advance(200)
+  pane.manager.write('p', '\x1b[<0;9;7M')
+  await pane.advance(3000)
+  assert.ok(!pane.writes.includes('\r'))
+  assert.deepEqual(r.outcomes, [[false, 'in_input']])
+})
+
+test('a finished Claude pane that repaints under the mouse does not go back to working, a real turn does', async t => {
+  const pane = promptPane(t, undefined, { cols: 80, rows: 24 }, 'claude')
+  pane.output(claudeInput(''))
+  // The mocked clock starts at 0, which reads as an Enter for the first three seconds.
+  await pane.advance(4000)
+  pane.settle()
+  assert.equal(pane.manager.status('p'), 'idle')
+  const repaint = async (rounds: number, hover: boolean) => {
+    for (let i = 0; i < rounds; i++) {
+      if (hover) pane.manager.write('p', mouseMove(i))
+      pane.rawOutput('\x1b[1;1H' + '─'.repeat(80) + '\x1b[2;3H')
+      await pane.advance(50)
+      pane.settle()
+    }
+  }
+  await repaint(80, true)
+  assert.equal(pane.manager.status('p'), 'idle')
+  await repaint(30, false)
+  assert.equal(pane.manager.status('p'), 'working')
+})

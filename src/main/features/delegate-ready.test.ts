@@ -101,6 +101,40 @@ test('Claude Code 2.1.358 uses a non-breaking prompt separator and full-width ru
   } finally { term.dispose() }
 })
 
+test('Codex 0.180 draws the input between two rules, all of it soft-wrapped in ConPTY', async () => {
+  const cols = 64, rule = '─'.repeat(cols)
+  const term = new Terminal({ cols, rows: 22, allowProposedApi: true })
+  // Every row is padded to the full width and no line break follows it, as recorded from 0.180.0 on Windows.
+  const draw = async (rows: string[], footer = ['  GPT-6.3 Astra max fast · D:\\proj', '  ← for agents                         ⚠ 2 warnings · f2 to view']): Promise<void> => {
+    const input = rows.map((row, i) => (i ? '  ' : '› ') + row + ' '.repeat(cols - 2 - stripAnsi(row).length)).join('')
+    await new Promise<void>(resolve => term.write('\x1b[2J\x1b[H  Local  ctrl+x b cycle\r\n' + rule + input + rule + footer.map(row => row.padEnd(cols)).join(''), resolve))
+  }
+  const arrow = (text: string, sign = '↑'): string => text.padEnd(cols - 3) + '\x1b[2m' + sign + '\x1b[m'
+  try {
+    await draw(['\x1b[2mAsk Codex to do anything\x1b[m'])
+    assert.equal(term.buffer.active.getLine(2)?.isWrapped, true)
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'empty' })
+    await draw(['first line', '', 'last line'])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: 'first line\n\nlast line' })
+    await draw(['task', rule.slice(0, 30), 'more'], ['  a footer of the next version'])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: 'task\n' + rule.slice(0, 30) + '\nmore' })
+    // A draft higher than the input scrolls. A faint arrow in the last column says so, also beside a blank row.
+    await draw([arrow(''), 'Probe', 'end'])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: '\nProbe\nend' })
+    await draw([arrow('w'.repeat(cols - 3)), 'end'])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: 'w'.repeat(cols - 3) + '\nend' })
+    await draw(['start', arrow('more', '↓')])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: 'start\nmore' })
+    await draw([arrow(''), ''])
+    assert.equal(terminalComposer('codex', term).kind, 'unknown', 'the part out of sight is no empty input')
+    // An arrow that the user typed is text.
+    await draw(['up ↑'])
+    assert.deepEqual(terminalComposer('codex', term), { kind: 'draft', text: 'up ↑' })
+    await draw(['\x1b[2mAsk Codex to do anything\x1b[m'], ['  Press enter to confirm or esc to cancel'])
+    assert.equal(terminalComposer('codex', term).kind, 'dialog')
+  } finally { term.dispose() }
+})
+
 test('Codex can omit shortcuts in a narrow pane and stale output does not bypass an active dialog or shell', () => {
   const narrow = '› Ask Codex to do anything\n  GPT-6.2-Astra xhigh fast · D:\\PP2D\n  ← for agents'
   assert.equal(screenState('codex', narrow), 'ready')

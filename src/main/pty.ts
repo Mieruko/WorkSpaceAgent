@@ -52,6 +52,13 @@ function terminalReply(data: string): boolean {
   /* eslint-enable no-control-regex */
 }
 
+/** The mouse moves or its wheel turns over a CLI that asked for mouse reports. That changes no input. A click can: it may choose from a menu. */
+function pointerMove(data: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  const button = Number(/^\x1b\[<(\d+);\d+;\d+[Mm]$/.exec(data)?.[1] ?? 0)
+  return (button & 0b11100011) === 0b00100011 || (button & 0b11000000) === 0b01000000
+}
+
 /** Whether the agent's latest output ends in a dialog such as folder trust. CLIs pad the screen below it with blank lines. */
 function dialogShown(s: { agent: AgentKind; tail: string }): boolean {
   if (s.agent === 'shell') return false
@@ -65,6 +72,7 @@ function continuationInput(agent: AgentKind, lines: string[], pasted: boolean, a
   if (automatic && lines.some((line) => /esc\s+to\s+interrupt|^\s*(?:[•·✻✶✳✢✽*⠁-⣿]\s*)?working(?:\s*\(|…|\.{3}|$)/i.test(line))) return false
   // Claude Code 2.1.358 draws a non-breaking space after its marker.
   const rows = lines.filter((line) => line.trim()).map((line) => line.replace(/^❯\u00a0/, '❯ '))
+  const rule = /^─{10,}$/
   const marker = agent === 'codex' ? '›' : '❯'
   let index = rows.length - 1
   while (index >= 0 && !rows[index].startsWith(marker)) index--
@@ -72,15 +80,17 @@ function continuationInput(agent: AgentKind, lines: string[], pasted: boolean, a
   // For the user's own click the exact text is enough, whatever the footer says: never paste it twice.
   if (pasted && !automatic) return rows[index].trimEnd() === marker + ' continue'
   if (agent === 'codex') {
-    const input = rows[index]
-    const footer = rows.slice(index + 1)
+    // Codex 0.180 pads its rows with spaces and draws the input between two rules.
+    const input = rows[index].trimEnd()
+    const boxed = rule.test(rows[index - 1]?.trimEnd() ?? '') && rule.test(rows[index + 1]?.trimEnd() ?? '')
+    const footer = rows.slice(index + (boxed ? 2 : 1))
     if (pasted ? input !== '› continue' : input !== '› Ask Codex to do anything' &&
         !(input === '›' && footer.some((line) => line.includes('? for shortcuts')))) return false
     return footer.length <= 3 && footer.every((line) =>
-      /^\s*(?:GPT-[\w.-]+(?:\s|$)|← for agents|\? for shortcuts|[\d%]+ context left)/i.test(line))
+      /^\s*(?:GPT-[\w.-]+(?:\s|$)|← for agents|\? for shortcuts|[\d%]+ context left)/i.test(line) ||
+      (boxed && /^\s*⚠ \d+ warnings? · f2 to view\s*$/i.test(line)))
   }
   if (agent === 'claude') {
-    const rule = /^─{10,}$/
     return index > 0 && rule.test(rows[index - 1]) && rule.test(rows[index + 1]) &&
       (pasted ? rows[index] === '❯ continue' : /^❯(?: (?:Try ".*")?)?$/.test(rows[index])) &&
       // The user's own status line stands above Claude's. A shell prompt or a question would be the last line.
@@ -279,6 +289,8 @@ interface Session extends ModelPreferences {
   /** The same without the snow of Claude Code's welcome screen, which falls for as long as nobody types. */
   lastText: number
   lastInput: number
+  /** The CLI may repaint while the mouse is over it. */
+  lastPointer: number
   lastSubmit: number
   /** Only real user input since entering the current waiting state. */
   waitingInput?: 'key' | 'submit'
@@ -404,6 +416,7 @@ export class PtyManager {
       turn: 0,
       prompts: 0,
       lastInput: 0,
+      lastPointer: 0,
       lastSubmit: 0,
       lastResize: 0,
       burstStart: null,
@@ -468,12 +481,14 @@ export class PtyManager {
         }
         if (welcome) return
       }
+      // A repaint under a moving mouse is no work. One second of other output still is.
+      const hovered = now - session.lastPointer < ECHO_MS
       const attempt = session.taskAttempt
       if (attempt && now >= attempt.expires) session.taskAttempt = undefined
       else if (attempt && !attempt.confirmed) {
         // The fast post-Enter heuristic below also sees paste echoes and footer redraws.
         // Measure a fresh burst independently, even if the pane already says working.
-        if (attempt.outputSince === undefined || now - session.lastOutput > QUIET_MS) attempt.outputSince = now
+        if (attempt.outputSince === undefined || hovered || now - session.lastOutput > QUIET_MS) attempt.outputSince = now
         if (now - attempt.outputSince >= SUSTAINED_MS) {
           attempt.confirmed = true
           attempt.expires = Infinity
@@ -485,7 +500,7 @@ export class PtyManager {
         if (session.burstStart === null || now - session.lastOutput > QUIET_MS) {
           session.burstStart = now
           session.tail = ''
-        }
+        } else if (hovered) session.burstStart = now
         // An Enter before the approval appeared must not turn a menu repaint into work.
         const responding = now - session.lastSubmit < SUBMIT_MS &&
           (session.status !== 'waiting' || session.waitingInput === 'submit')
@@ -666,7 +681,9 @@ export class PtyManager {
   write(id: string, data: string): void {
     const session = this.sessions.get(id)
     if (!session) return
-    const userInput = data && !terminalReply(data)
+    const pointer = pointerMove(data)
+    if (pointer) session.lastPointer = Date.now()
+    const userInput = data && !pointer && !terminalReply(data)
     if (userInput && data.includes('\r') && session.status !== 'waiting') {
       const typed = session.keystrokes
       // An Enter that answers a question or falls on an empty input starts no turn.
